@@ -35,7 +35,7 @@ const app = express();
 // ✅ یہ پہلے لگائیں (static files serve کرنے سے پہلے)
 app.use(cors({
   origin: [
-    "https://veledfront.vercel.app",
+    "https://haiderweldingwala.com",
     "http://localhost:5173"
   ],
   methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
