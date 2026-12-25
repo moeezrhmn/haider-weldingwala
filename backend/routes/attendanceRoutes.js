@@ -1,8 +1,12 @@
 import express from 'express';
+import { protect } from '../middleware/auth.js';
 import Attendance from '../models/Attendance.js';
 import Labor from '../models/Labor.js';
 
 const router = express.Router();
+
+// All routes require authentication
+router.use(protect);
 
 // ===========================================
 // ATTENDANCE ROUTES
@@ -416,6 +420,7 @@ router.put('/:id', async (req, res) => {
 
     // Update status
     attendance.status = status || attendance.status;
+    attendance.source = 'manual'; // manual edits are never overwritten by machine sync
     await attendance.save();
     await attendance.populate('laborId', 'name fatherName mobile');
 

@@ -492,7 +492,7 @@ const getImageUrl = (imageUrl) => {
   }
   
   // Backend URL - jo browser mein kaam kar raha hai
-  const baseUrl = 'http://localhost:5000';
+  const baseUrl = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/api\/?$/, '');
   
   // Image ka full URL banao
   let cleanUrl = imageUrl;
@@ -792,7 +792,7 @@ const PrintQuotation = () => {
     if (profileData.logoUrl) {
       return profileData.logoUrl;
     } else if (profileData.logo) {
-      const baseURL = 'http://localhost:5000';
+      const baseURL = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/api\/?$/, '');
       return `${baseURL}/${profileData.logo}`;
     }
     return null;

@@ -222,27 +222,8 @@ export const getOrderStatistics = async () => {
   }
 };
 
-// ✅ Update Order Status
-export const updateOrderStatus = async (id, status) => {
-  try {
-    console.log(`📤 Updating order status: ${id}`, { status });
-    
-    // Check permission
-    const userType = getUserType();
-    const user = getCurrentUser();
-    
-    if (userType === "role" && !["admin", "manager"].includes(user?.role)) {
-      throw new Error("You don't have permission to update order status");
-    }
-    
-    const response = await API.patch(`/orders/${id}/status`, { status });
-    console.log("📥 Order status updated successfully:", response.data);
-    return response;
-  } catch (error) {
-    console.error("❌ API Error - updateOrderStatus:", error.response?.data || error.message);
-    throw error;
-  }
-};
+// ✅ Material received: the server moves a New Order to In Progress (or Completed if fully paid)
+export const markMaterialReceived = (id) => API.patch(`/orders/${id}/material-received`);
 
 // ✅ Add Payment to Order
 export const addOrderPayment = async (id, paymentData) => {
@@ -287,3 +268,7 @@ export const exportOrders = async (format = "csv") => {
     throw error;
   }
 };
+
+// Worker assignment
+export const assignOrderLabor = (orderId, laborId) => API.patch(`/orders/${orderId}/assign`, { laborId });
+export const getOrdersByLabor = (laborId) => API.get(`/orders/assigned/${laborId}`);

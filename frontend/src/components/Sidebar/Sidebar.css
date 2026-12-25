@@ -591,3 +591,14 @@
     margin-top: 15px;
   }
 }
+/* Phones: the top bar floats above the page; without this it sits beside the content in flex layouts */
+@media (max-width: 768px) {
+  .mobile-navbar { position: fixed; top: 0; left: 0; right: 0; height: 56px; box-sizing: border-box; z-index: 998; }
+  .mobile-navbar ~ :not(.admin-sidebar):not(.sidebar-overlay) {
+    margin-left: 0 !important;
+    padding-top: 68px !important;
+    min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
+  }
+}

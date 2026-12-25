@@ -8,7 +8,7 @@ import {
   FiPrinter, FiTrendingUp
 } from "react-icons/fi";
 import Sidebar from "../../../components/Sidebar/Sidebar";
-import { createQuotationCustomer } from "../../../api/quotationCustomerApi";
+import { createquotationcustomer } from "../../../api/quotationCustomerApi";
 
 // Import quotation APIs
 import { 
@@ -22,7 +22,7 @@ import { searchMaterials as searchAdminMaterials } from "../../../api/adminMater
 // Import CSS
 import "./AddQuotationCustomer.css";
 
-const AddQuotationCustomer = () => {
+const Addquotationcustomer = () => {
   const navigate = useNavigate();
   
   // ========== CUSTOMER STATE ==========
@@ -190,7 +190,7 @@ const AddQuotationCustomer = () => {
 
     try {
       setLoading(true);
-      const response = await createQuotationCustomer(customer);
+      const response = await createquotationcustomer(customer);
       
       if (response.data && response.data.success) {
         const savedCustomer = response.data.data;
@@ -1020,4 +1020,4 @@ const AddQuotationCustomer = () => {
   );
 };
 
-export default AddQuotationCustomer;
+export default Addquotationcustomer;

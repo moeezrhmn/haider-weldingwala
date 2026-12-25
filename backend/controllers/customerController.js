@@ -7,8 +7,8 @@ export const createCustomer = async (req, res) => {
   try {
     const { name, phone, address } = req.body;
 
-    if (!name || !phone || !address) {
-      return res.status(400).json({ message: "All fields are required" });
+    if (!name || !phone) {
+      return res.status(400).json({ message: "Name and phone are required" });
     }
 
     const customer = await Customer.create({

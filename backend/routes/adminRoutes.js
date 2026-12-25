@@ -8,7 +8,7 @@ import {
   updateAdminProfile,
   changePassword
 } from "../controllers/adminController.js";
-import { protect } from "../middleware/auth.js";
+import { protect, adminOnly } from "../middleware/auth.js";
 
 const router = express.Router();
 
@@ -19,7 +19,7 @@ router.get("/check-exists", checkAdminExists);
 
 // Protected routes
 router.get("/profile", protect, getAdminProfile);
-router.put("/profile", protect, updateAdminProfile);
+router.put("/profile", protect, adminOnly, updateAdminProfile);
 router.put("/change-password", protect, changePassword);
 
 export default router;

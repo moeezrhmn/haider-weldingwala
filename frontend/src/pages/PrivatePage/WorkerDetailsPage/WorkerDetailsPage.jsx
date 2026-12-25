@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import laborService from '../../../api/laborService';
 import attendanceService from '../../../api/attendanceService';
 import paymentService from '../../../api/paymentService';
+import { printWorkerForm, extraFrom, PERSON_GROUPS } from '../../../components/WorkerExtra/workerExtra';
 import Sidebar from '../../../components/Sidebar/Sidebar';
 import './WorkerDetailsPage.css';
 
@@ -16,6 +17,7 @@ import {
   FaDownload, FaCheck, FaExclamationCircle
 } from 'react-icons/fa';
 
+import { printReceipt, money } from '../../../utils/printReceipt';
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
 
@@ -137,13 +139,37 @@ const WorkerDetailsPage = () => {
 
   // ==================== Calculations ====================
 
-  // Updated to handle Half Day as 0.5 day
+  // Present = 1 day, Overtime = 1 day (they worked a full day), Half Day = 0.5, Absent/Leave = 0
   const presentDaysCount = attendance.filter(a => a.status === 'Present').length;
+  const overtimeDaysCount = attendance.filter(a => a.status === 'Overtime').length;
   const halfDaysCount = attendance.filter(a => a.status === 'Half Day').length;
-  
-  // Calculate total days with half days counting as 0.5
-  const totalEffectiveDays = presentDaysCount + (halfDaysCount * 0.5);
-  const totalEarnings = totalEffectiveDays * (worker?.perDayRate || 0);
+
+  // Daily rate: "Per Day" workers use their rate; "Monthly" workers use monthly salary / 26 working days
+  const dailyRate =
+    Number(worker?.perDayRate) > 0
+      ? Number(worker.perDayRate)
+      : Number(worker?.dailyWage) > 0
+      ? Number(worker.dailyWage)
+      : Number(worker?.monthlySalary) > 0
+      ? Number(worker.monthlySalary) / 26
+      : 0;
+
+  // Friday is the weekly day off. Monthly salary already covers it, so a Friday that is
+  // worked is paid as an EXTRA day on top. (Keep in sync with workerPayment.js on the server.)
+  const dayValue = (status) =>
+    status === 'Present' || status === 'Overtime' ? 1 : status === 'Half Day' ? 0.5 : 0;
+  const isFriday = (date) => new Date(date).getDay() === 5;
+
+  const fridayDays = attendance.filter((a) => isFriday(a.date)).reduce((s, a) => s + dayValue(a.status), 0);
+  const regularDays = attendance.filter((a) => !isFriday(a.date)).reduce((s, a) => s + dayValue(a.status), 0);
+  const totalEffectiveDays = regularDays + fridayDays;
+
+  let regularPay = regularDays * dailyRate;
+  if (worker?.paymentType === 'Monthly' && Number(worker?.monthlySalary) > 0) {
+    regularPay = Math.min(regularPay, Number(worker.monthlySalary)); // never more than the monthly salary
+  }
+  const fridayPay = Math.round(fridayDays * dailyRate);
+  const totalEarnings = Math.round(regularPay + fridayPay);
   
   // Payment calculations
   const totalPaid = payments.reduce((sum, payment) => sum + payment.amount, 0);
@@ -218,6 +244,38 @@ const WorkerDetailsPage = () => {
     } finally {
       setProcessing(false);
     }
+  };
+
+  // Printable salary receipt for one payment
+  const handlePrintReceipt = (payment) => {
+    // Balance right after this payment = earned − payments made up to and including it
+    const upTo = [...payments]
+      .sort((a, b) => new Date(a.date) - new Date(b.date))
+      .filter((p) => new Date(p.date) <= new Date(payment.date))
+      .reduce((s, p) => s + p.amount, 0);
+
+    printReceipt({
+      title: 'SALARY PAYMENT RECEIPT',
+      subtitle: `${months[selectedMonth - 1]} ${selectedYear}`,
+      receiptNo: `SAL-${String(payment._id || id).slice(-6).toUpperCase()}`,
+      date: payment.date,
+      rows: [
+        ['Worker', worker.name],
+        ['Father name', worker.fatherName || '—'],
+        ['CNIC', worker.cnic || '—'],
+        ['Designation', worker.designation || '—'],
+        ['Days worked', `${totalEffectiveDays.toFixed(1)} (Present ${presentDaysCount}, Overtime ${overtimeDaysCount}, Half ${halfDaysCount})`],
+        ['Daily rate', money(Math.round(dailyRate))],
+        ...(fridayDays > 0 ? [['Friday worked (extra)', `${fridayDays} day(s) = ${money(fridayPay)}`]] : []),
+        ['Earned this month', money(totalEarnings)],
+        ['Paid up to this payment', money(upTo)],
+        ['Balance remaining', money(Math.max(0, totalEarnings - upTo))],
+        ['Payment method', payment.method || '—'],
+        ...(payment.note ? [['Note', payment.note]] : []),
+      ],
+      totalLabel: 'Amount paid',
+      totalValue: money(payment.amount),
+    });
   };
 
   // ==================== Export Functions ====================
@@ -538,6 +596,8 @@ const WorkerDetailsPage = () => {
     );
   }
 
+  const extra = extraFrom(worker);
+
   return (
     <div className="worker-details-page sideber-container-Mobile">
       <Sidebar />
@@ -622,6 +682,23 @@ const WorkerDetailsPage = () => {
           >
             <FaDownload /> Payments CSV
           </button>
+        </div>
+
+        {/* Joining slip details */}
+        <div className="worker-details-page-attendance-stats">
+          <h4>Worker Form / کاریگر کا فارم</h4>
+          <button className="worker-details-page-export-btn print" onClick={() => printWorkerForm(worker)}>
+            <FaPrint /> Print Form (A4)
+          </button>
+          <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', marginTop: 12 }}>
+            {worker.photo && <img src={worker.photo} alt={worker.name} style={{ width: 100, height: 120, objectFit: 'cover', borderRadius: 8 }} />}
+            <div style={{ display: 'grid', gap: 4 }}>
+              {[['Date of birth', extra.dob], ['Marital status', extra.maritalStatus], ['Address', worker.presentAddress], ['Skill', extra.skill],
+                ['Experience', extra.experience], ['Previous workshop', extra.previousWorkshop], ['Type of work', extra.workType], ['Working hours', extra.workingHours],
+                ...PERSON_GROUPS.map(([group, title]) => [title, Object.values(extra[group]).filter(Boolean).join(' · ')])
+              ].filter(([, value]) => value).map(([label, value]) => <div key={label}><b>{label}:</b> {value}</div>)}
+            </div>
+          </div>
         </div>
 
         {/* Payment Statistics Cards */}
@@ -740,9 +817,25 @@ const WorkerDetailsPage = () => {
             <span className="worker-details-page-value">{presentDaysCount} days</span>
           </div>
 
+          {overtimeDaysCount > 0 && (
+            <div className="worker-details-page-salary-row">
+              <span className="worker-details-page-label"><FaCheckCircle /> Overtime Days:</span>
+              <span className="worker-details-page-value">{overtimeDaysCount} days (counts as full day)</span>
+            </div>
+          )}
+
           <div className="worker-details-page-salary-row">
             <span className="worker-details-page-label"><FaCheckCircle /> Half Days:</span>
             <span className="worker-details-page-value">{halfDaysCount} days (counts as 0.5 each)</span>
+          </div>
+
+          <div className="worker-details-page-salary-row">
+            <span className="worker-details-page-label"><FaCheckCircle /> Friday (weekly off):</span>
+            <span className="worker-details-page-value">
+              {fridayDays > 0
+                ? `Worked ${fridayDays} Friday day${fridayDays === 1 ? '' : 's'} → extra Rs. ${fridayPay.toLocaleString()}`
+                : 'Off (no extra)'}
+            </span>
           </div>
 
           <div className="worker-details-page-salary-row">
@@ -750,13 +843,23 @@ const WorkerDetailsPage = () => {
             <span className="worker-details-page-value">{totalEffectiveDays.toFixed(1)} days</span>
           </div>
 
+          {worker.paymentType === 'Monthly' && (
+            <div className="worker-details-page-salary-row">
+              <span className="worker-details-page-label"><FaRupeeSign /> Full Monthly Salary:</span>
+              <span className="worker-details-page-value">Rs. {Number(worker.monthlySalary || 0).toLocaleString()}</span>
+            </div>
+          )}
+
           <div className="worker-details-page-salary-row">
             <span className="worker-details-page-label"><FaRupeeSign /> Per Day Rate:</span>
-            <span className="worker-details-page-value">Rs. {worker.perDayRate?.toLocaleString()}</span>
+            <span className="worker-details-page-value">
+              Rs. {Math.round(dailyRate).toLocaleString()}
+              {worker.paymentType === 'Monthly' && ' (monthly salary ÷ 26)'}
+            </span>
           </div>
 
           <div className="worker-details-page-salary-row worker-details-page-total">
-            <span className="worker-details-page-label">Total Monthly Salary:</span>
+            <span className="worker-details-page-label">Earned This Month (by attendance):</span>
             <span className="worker-details-page-value worker-details-page-highlight">
               <FaMoneyBillWave /> Rs. {totalEarnings.toLocaleString()}
             </span>
@@ -809,6 +912,15 @@ const WorkerDetailsPage = () => {
                   </div>
                   <div className="worker-details-page-payment-amount">
                     Rs. {payment.amount.toLocaleString()}
+                    <button
+                      type="button"
+                      className="worker-details-page-small-export-btn print"
+                      style={{ marginLeft: 10 }}
+                      onClick={() => handlePrintReceipt(payment, index)}
+                      title="Print receipt"
+                    >
+                      <FaPrint /> Receipt
+                    </button>
                   </div>
                 </li>
               ))}

@@ -49,7 +49,7 @@ const CreateQuotationOrder = () => {
   const [showAddItemForm, setShowAddItemForm] = useState(false);
 
   const statusOptions = [
-    { value: "pending", label: "Pending", icon: <MdPendingActions />, color: "#f59e0b" },
+    { value: "pending", label: "New Order", icon: <MdPendingActions />, color: "#f59e0b" },
     { value: "in-progress", label: "In Progress", icon: <MdOutlineLocalShipping />, color: "#3b82f6" },
     { value: "completed", label: "Completed", icon: <FiCheckCircle />, color: "#10b981" }
   ];
@@ -741,31 +741,12 @@ const CreateQuotationOrder = () => {
               <div className="form-group-quotation-order">
                 <label>Order Status *</label>
                 <div className="custom-status-select-quotation-order">
-                  <div 
-                    className={`selected-status-quotation-order ${isStatusDropdownOpen ? 'open' : ''}`}
-                    onClick={() => setIsStatusDropdownOpen(!isStatusDropdownOpen)}
-                  >
+                  <div className="selected-status-quotation-order">
                     <span className="selected-status-content-quotation-order" style={{ color: selectedStatus.color }}>
                       {selectedStatus.icon}
                       <span>{selectedStatus.label}</span>
                     </span>
-                    <FiChevronDown className={`dropdown-arrow-quotation-order ${isStatusDropdownOpen ? 'rotate' : ''}`} />
                   </div>
-                  {isStatusDropdownOpen && (
-                    <div className="status-dropdown-quotation-order">
-                      {statusOptions.map(option => (
-                        <div
-                          key={option.value}
-                          className={`status-option-quotation-order ${orderData.status === option.value ? 'selected' : ''}`}
-                          onClick={() => handleStatusSelect(option.value)}
-                        >
-                          <span style={{ color: option.color }}>{option.icon}</span>
-                          <span>{option.label}</span>
-                          {orderData.status === option.value && <FiCheckCircle className="check-icon-quotation-order" />}
-                        </div>
-                      ))}
-                    </div>
-                  )}
                 </div>
               </div>
 

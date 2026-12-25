@@ -43,6 +43,7 @@ export const createMaterial = async (req, res) => {
       unit: req.body.unit || 'piece',
       description: req.body.description || '',
       category: req.body.category || 'General',
+      image: req.body.image || '',
       stock: req.body.stock ? parseInt(req.body.stock) : 0,
       minStock: req.body.minStock ? parseInt(req.body.minStock) : 0,
       hsnCode: req.body.hsnCode || '',
@@ -245,6 +246,7 @@ export const updateMaterial = async (req, res) => {
     if (req.body.unit !== undefined) updateData.unit = req.body.unit;
     if (req.body.description !== undefined) updateData.description = req.body.description;
     if (req.body.category !== undefined) updateData.category = req.body.category;
+    if (req.body.image !== undefined) updateData.image = req.body.image;
     if (req.body.stock !== undefined) updateData.stock = parseInt(req.body.stock);
     if (req.body.minStock !== undefined) updateData.minStock = parseInt(req.body.minStock);
     if (req.body.hsnCode !== undefined) updateData.hsnCode = req.body.hsnCode;

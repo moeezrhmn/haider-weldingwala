@@ -17,6 +17,14 @@ export const registerAdmin = async (req, res) => {
       });
     }
 
+    // Only the first admin may self-register; signup is closed afterwards
+    if ((await Admin.estimatedDocumentCount()) > 0) {
+      return res.status(403).json({
+        success: false,
+        message: "Admin signup is disabled. An admin account already exists."
+      });
+    }
+
     // Check if admin already exists
     const existingAdmin = await Admin.findOne({ email: email.toLowerCase() });
     if (existingAdmin) {

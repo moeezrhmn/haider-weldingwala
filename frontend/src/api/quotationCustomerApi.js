@@ -27,34 +27,34 @@ api.interceptors.request.use(
 );
 
 // Create new quotation customer
-export const createQuotationCustomer = async (customerData) => {
+export const createquotationcustomer = async (customerData) => {
   try {
     const response = await api.post('/quotation-customers', customerData);
     return response;
   } catch (error) {
-    console.error('Error in createQuotationCustomer:', error);
+    console.error('Error in createquotationcustomer:', error);
     throw error;
   }
 };
 
 // Get all quotation customers
-export const getAllQuotationCustomers = async () => {
+export const getAllquotationcustomers = async () => {
   try {
     const response = await api.get('/quotation-customers');
     return response;
   } catch (error) {
-    console.error('Error in getAllQuotationCustomers:', error);
+    console.error('Error in getAllquotationcustomers:', error);
     throw error;
   }
 };
 
 // Get single quotation customer
-export const getQuotationCustomerById = async (id) => {
+export const getquotationcustomerById = async (id) => {
   try {
     const response = await api.get(`/quotation-customers/${id}`);
     return response;
   } catch (error) {
-    console.error('Error in getQuotationCustomerById:', error);
+    console.error('Error in getquotationcustomerById:', error);
     throw error;
   }
 };
@@ -71,37 +71,37 @@ export const getCustomerByPhone = async (phone) => {
 };
 
 // Update quotation customer
-export const updateQuotationCustomer = async (id, customerData) => {
+export const updatequotationcustomer = async (id, customerData) => {
   try {
     const response = await api.put(`/quotation-customers/${id}`, customerData);
     return response;
   } catch (error) {
-    console.error('Error in updateQuotationCustomer:', error);
+    console.error('Error in updatequotationcustomer:', error);
     throw error;
   }
 };
 
 // Delete quotation customer
-export const deleteQuotationCustomer = async (id) => {
+export const deletequotationcustomer = async (id) => {
   try {
     const response = await api.delete(`/quotation-customers/${id}`);
     return response;
   } catch (error) {
-    console.error('Error in deleteQuotationCustomer:', error);
+    console.error('Error in deletequotationcustomer:', error);
     throw error;
   }
 };
 
 // Search quotation customers
-export const searchQuotationCustomers = async (query) => {
+export const searchquotationcustomers = async (query) => {
   try {
     const response = await api.get(`/quotation-customers/search?query=${encodeURIComponent(query)}`);
     return response;
   } catch (error) {
-    console.error('Error in searchQuotationCustomers:', error);
+    console.error('Error in searchquotationcustomers:', error);
     throw error;
   }
 };
 
-// Alias for getAllQuotationCustomers (if you prefer the name getAllCustomers)
-export const getAllCustomers = getAllQuotationCustomers;
+// Alias for getAllquotationcustomers (if you prefer the name getAllCustomers)
+export const getAllCustomers = getAllquotationcustomers;

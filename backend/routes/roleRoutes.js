@@ -10,7 +10,7 @@ import {
   resendOtp,
   roleLogin  // ← یہ شامل کریں
 } from '../controllers/roleController.js';
-import { protect } from '../middleware/auth.js';
+import { protect, adminOnly, adminOrSelf } from '../middleware/auth.js';
 
 const router = express.Router();
 
@@ -23,10 +23,10 @@ router.post('/resend-otp', resendOtp);
 router.post('/login', roleLogin);  // ← اب یہ کام کرے گا
 
 // Protected routes (admin only)
-router.post('/', protect, createRole);
-router.get('/', protect, getAllRoles);
-router.get('/:id', protect, getRoleById);
-router.put('/:id', protect, updateRole);
-router.delete('/:id', protect, deleteRole);
+router.post('/', protect, adminOnly, createRole);
+router.get('/', protect, adminOnly, getAllRoles);
+router.get('/:id', protect, adminOrSelf('id'), getRoleById);
+router.put('/:id', protect, adminOnly, updateRole);
+router.delete('/:id', protect, adminOnly, deleteRole);
 
 export default router;

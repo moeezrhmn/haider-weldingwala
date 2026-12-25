@@ -1254,3 +1254,29 @@
     
   }
 }
+/* Phones: every item becomes a card, so name, price and Edit/Delete are all visible without side-scrolling */
+@media (max-width: 768px) {
+  .AdminMaterial-content { margin-left: 0; min-width: 0; padding-top: 70px; }
+  .AdminMaterial-tableWrapper { overflow: visible; padding: 0; background: transparent; border: 0; box-shadow: none; }
+  .AdminMaterial-table { min-width: 0; display: block; }
+  .AdminMaterial-table thead { display: none; }
+  .AdminMaterial-table tbody { display: block; }
+  .AdminMaterial-table tbody tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 12px;
+    background: var(--white);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 10px;
+  }
+  .AdminMaterial-table tbody td { display: block; padding: 0; min-width: 0; overflow-wrap: anywhere; }
+  .AdminMaterial-table tbody td:first-child { grid-column: 1 / -1; font-weight: 600; font-size: 1.05rem; }
+  .AdminMaterial-table tbody td:nth-child(2)::before { content: "Price: "; color: var(--text-secondary); font-weight: 400; }
+  .AdminMaterial-table tbody td:nth-child(3)::before { content: "Unit: "; color: var(--text-secondary); }
+  .AdminMaterial-table tbody td:nth-child(4)::before { content: "Category: "; color: var(--text-secondary); }
+  .AdminMaterial-table tbody td:last-child { grid-column: 1 / -1; }
+  .AdminMaterial-action-buttons { justify-content: flex-end; }
+  .AdminMaterial-modal { max-height: 90vh; overflow-y: auto; }
+}

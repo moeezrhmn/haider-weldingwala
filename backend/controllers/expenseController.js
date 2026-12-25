@@ -1,6 +1,7 @@
 // backend/controllers/expenseController.js
 import Expense from "../models/expenseModel.js";
 import Order from "../models/Order.js";
+import { syncOrderStatus } from "../utils/orderStatus.js";
 
 // @desc    Create new expense
 // @route   POST /api/expenses
@@ -41,6 +42,8 @@ export const createExpense = async (req, res) => {
       order,
       { $push: { expenses: expense._id } }
     );
+
+    await syncOrderStatus(order); // material bought = work starts
 
     res.status(201).json({
       success: true,
@@ -169,6 +172,7 @@ export const updateExpense = async (req, res) => {
     if (notes !== undefined) expense.notes = notes;
 
     await expense.save();
+    await syncOrderStatus(expense.order);
 
     res.json({ 
       success: true, 
@@ -205,6 +209,7 @@ export const deleteExpense = async (req, res) => {
     );
 
     await expense.deleteOne();
+    await syncOrderStatus(expense.order);
 
     res.json({
       success: true,

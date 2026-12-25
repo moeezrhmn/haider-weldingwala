@@ -104,7 +104,7 @@ const AllLabor = () => {
     total: labor.length,
     active: labor.filter(l => l.employmentStatus === 'Active').length,
     inactive: labor.filter(l => l.employmentStatus === 'Inactive').length,
-    totalWage: filteredLabor.reduce((sum, l) => sum + (l.perDayRate || 0), 0)
+    totalWage: filteredLabor.reduce((sum, l) => sum + Math.round(l.perDayRate || l.dailyWage || 0), 0)
   };
 
   if (loading) {
@@ -257,7 +257,7 @@ const AllLabor = () => {
                 <tr>
                   <th>Worker</th>
                   <th>Contact</th>
-                  <th>Per Day Rate</th>
+                  <th>Salary / Rate</th>
                   <th>Status</th>
                   <th>Actions</th>
                 </tr>
@@ -288,7 +288,7 @@ const AllLabor = () => {
                     </td>
                     <td>
                       <span className="all-labor-rate-badge">
-                        Rs. {l.perDayRate?.toLocaleString()}
+                        {l.paymentType === 'Monthly' ? `Rs. ${Number(l.monthlySalary || 0).toLocaleString()} / month` : `Rs. ${Number(l.perDayRate || 0).toLocaleString()} / day`}
                       </span>
                     </td>
                     <td onClick={(e) => e.stopPropagation()}>  {/* ✅ Prevent row click when toggling status */}

@@ -1,4 +1,5 @@
 import Order from "../models/Order.js";
+import { syncOrderStatus } from "../utils/orderStatus.js";
 
 // ========== Create Payment ==========
 export const createPayment = async (req, res) => {
@@ -23,8 +24,9 @@ export const createPayment = async (req, res) => {
     };
 
     order.payments.push(newPayment);
-    const summary = order.updatePaymentStatus();
+    order.updatePaymentStatus();
     await order.save();
+    await syncOrderStatus(order._id);
 
     res.status(201).json({
       success: true,
@@ -74,6 +76,7 @@ export const deletePayment = async (req, res) => {
     order.payments.splice(paymentIndex, 1);
     const summary = order.updatePaymentStatus();
     await order.save();
+    await syncOrderStatus(order._id);
 
     res.json({ success: true, message: "Payment deleted", summary });
   } catch (error) {

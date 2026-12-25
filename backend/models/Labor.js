@@ -56,9 +56,35 @@ const laborSchema = new mongoose.Schema({
     type: String,
     default: 'Lahore'
   },
+  // Joining slip details
+  photo: { type: String, default: '' }, // small JPEG data URL
+  dob: { type: String, default: '' },
+  maritalStatus: { type: String, default: '' },
+  skill: { type: String, default: '' },
+  experience: { type: String, default: '' },
+  previousWorkshop: { type: String, default: '' },
+  workType: { type: String, default: '' },
+  workingHours: { type: String, default: '' },
+  emergency: { name: String, mobile: String, relation: String },
+  guarantor1: { name: String, cnic: String, mobile: String, relation: String },
+  guarantor2: { name: String, cnic: String, mobile: String, relation: String },
+  // User ID enrolled on the ZKTeco machine
+  biometricId: {
+    type: String,
+    unique: true,
+    sparse: true,
+    trim: true
+  },
   employmentStatus: {
     type: String,
     default: 'Active'
+  },
+  // Personal duty rules. null = use the company default (BiometricSettings).
+  duty: {
+    // "HH:MM" late cutoff; "" = no late rule for this worker
+    halfDayAfter: { type: String, default: null },
+    minWorkMinutes: { type: Number, default: null, min: 0 },
+    overtimeMinutes: { type: Number, default: null, min: 1 }
   }
 }, {
   timestamps: true

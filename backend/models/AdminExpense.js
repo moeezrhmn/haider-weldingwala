@@ -9,7 +9,8 @@ const adminExpenseSchema = new mongoose.Schema({
   category: {
     type: String,
     required: [true, 'Category is required'],
-    enum: ['rent', 'utilities', 'salaries', 'marketing', 'supplies', 'transport', 'maintenance', 'other'],
+    trim: true,
+    maxlength: [50, 'Category is too long'], // built-in types plus any the user creates
     default: 'other'
   },
   description: {

@@ -1,104 +1,169 @@
 import dotenv from "dotenv";
 dotenv.config();
 
+// Attendance days are calculated in this timezone (a VPS usually runs in UTC)
+process.env.TZ = process.env.APP_TZ || "Asia/Karachi";
+
 import express from "express";
 import mongoose from "mongoose";
 import cors from "cors";
-import path from "path";  // ✅ یہ import کریں
-import { fileURLToPath } from 'url';  // ✅ یہ بھی import کریں
-import { startDueDateCron } from './utils/cronJobs.js';
+import path from "path";
+import { fileURLToPath } from "url";
+
+// Routes
 import adminRoutes from "./routes/adminRoutes.js";
+import creditRoutes from "./routes/creditRoutes.js";
 import customerRoutes from "./routes/customerRoutes.js";
 import jobRoutes from "./routes/jobRoutes.js";
 import profileRoutes from "./routes/profileRoutes.js";
-import orderRoutes from './routes/orderRoutes.js';
+import orderRoutes from "./routes/orderRoutes.js";
 import expenseRoutes from "./routes/expenseRoutes.js";
 import paymentRoutes from "./routes/paymentRoutes.js";
 import adminExpenseRoutes from "./routes/adminExpenseRoutes.js";
 import adminPaymentRoutes from "./routes/adminPaymentRoutes.js";
-import laborRoutes from "./routes/laborRoutes.js"; 
+import laborRoutes from "./routes/laborRoutes.js";
 import attendanceRoutes from "./routes/attendanceRoutes.js";
-import roleRoutes from './routes/roleRoutes.js';
-import adminMaterialRoutes from './routes/adminMaterial.js';
+import roleRoutes from "./routes/roleRoutes.js";
+import adminMaterialRoutes from "./routes/adminMaterial.js";
 import permissionRoutes from "./routes/permissionRoutes.js";
-import quotationCustomerRoutes from './routes/quotationCustomer.js';
-import workerPaymentRoutes from './routes/workerPayment.js';
-import quotationMaterialRoutes from './routes/quotationMaterial.js';
-import quotationRoutes from './routes/quotation.js';
+import quotationcustomerRoutes from "./routes/quotationCustomer.js";
+import workerPaymentRoutes from "./routes/workerPayment.js";
+import quotationMaterialRoutes from "./routes/quotationMaterial.js";
+import quotationRoutes from "./routes/quotation.js";
+import biometricRoutes, { agentRouter } from "./routes/biometricRoutes.js";
+import reportRoutes from "./routes/reportRoutes.js";
+import { startBiometricCron } from "./utils/biometricService.js";
+import { renumberOrders } from "./utils/renumberOrders.js";
 
-// ✅ یہ دو لائنیں ضروری ہیں
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
 
-// ✅ یہ پہلے لگائیں (static files serve کرنے سے پہلے)
-app.use(cors({
-  origin: [
-    "https://haiderweldingwala.com",
-    "http://localhost:5173"
-  ],
-  methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-  credentials: true
-}));
 
-app.use(express.json());
+// =========================
+// Middleware
+// =========================
+
+app.use(express.json({ limit: "2mb" }));
+
+app.use(
+  cors({
+    origin: [process.env.CLIENT_URL || "http://localhost:5173", "https://welding-frontend-babar.vercel.app"],
+    credentials: true,
+  })
+);
 
 
+// =========================
+// Static Files
+// =========================
 
-// ✅ Serve uploads folder - یہ صحیح طریقہ ہے
-app.use("/uploads", express.static(path.join(__dirname, 'uploads')));
-console.log('📁 Uploads folder path:', path.join(__dirname, 'uploads'));
+app.use(
+  "/uploads",
+  express.static(path.join(__dirname, "uploads"))
+);
 
-// Optional: یہ middleware لگا دیں کہ دیکھیں کون سی فائلیں مانگی جا رہی ہیں
-app.use('/uploads', (req, res, next) => {
-  console.log('🖼️ Requested file:', req.url);
-  next();
-});
 
+// =========================
 // Routes
+// =========================
+
 app.use("/api/admin", adminRoutes);
 app.use("/api/customers", customerRoutes);
 app.use("/api/jobs", jobRoutes);
 app.use("/api/profile", profileRoutes);
-app.use('/api/orders', orderRoutes);
+app.use("/api/orders", orderRoutes);
 app.use("/api/expenses", expenseRoutes);
 app.use("/api/payments", paymentRoutes);
+app.use("/api/credits", creditRoutes);
 app.use("/api/admin/expenses", adminExpenseRoutes);
 app.use("/api/admin/payments", adminPaymentRoutes);
-app.use('/api/labor', laborRoutes);  
-app.use("/api/attendance", attendanceRoutes);  
-app.use('/api/roles', roleRoutes);
-app.use('/api/quotation-materials', quotationMaterialRoutes);
-app.use('/api/quotations', quotationRoutes);
+
+app.use("/api/labor", laborRoutes);
+app.use("/api/attendance", attendanceRoutes);
+app.use("/api/roles", roleRoutes);
+
+app.use("/api/quotation-materials", quotationMaterialRoutes);
+app.use("/api/quotations", quotationRoutes);
+
+app.use("/api/biometric", agentRouter); // key-protected; must come before the login-protected router
+app.use("/api/biometric", biometricRoutes);
 app.use("/api/permissions", permissionRoutes);
-app.use('/api/admin/materials', adminMaterialRoutes);
-app.use('/api/quotation-customers', quotationCustomerRoutes);
-app.use('/api/worker-payment', workerPaymentRoutes);
+app.use("/api/reports", reportRoutes);
+app.use("/api/admin/materials", adminMaterialRoutes);
+app.use("/api/quotation-customers", quotationcustomerRoutes);
+app.use("/api/worker-payment", workerPaymentRoutes);
 
-startDueDateCron();
 
-console.log("EMAIL:", process.env.EMAIL_USER);
-console.log("PASS:", process.env.EMAIL_PASS ? "✅ Set" : "❌ Not set");
+// =========================
+// Health Check
+// =========================
 
-// Test route
 app.get("/", (req, res) => {
-  res.send("🔥 Backend running");
+  res.json({
+    status: "OK",
+    message: "Backend running",
+    timestamp: new Date().toISOString(),
+  });
 });
 
+
+// ========
 // MongoDB Connection
+// =========================
+
 const connectDB = async () => {
   try {
     await mongoose.connect(process.env.MONGO_URI);
+
     console.log("✅ MongoDB Connected");
-  } catch (err) {
-    console.log("❌ DB Connection Error:", err.message);
+    console.log(`📦 Database: ${mongoose.connection.name}`);
+    await renumberOrders().catch((e) => console.error("Renumber failed:", e.message));
+  } catch (error) {
+    console.error("❌ MongoDB Connection Failed");
+    console.error(error.message);
+
     process.exit(1);
   }
 };
 
-connectDB();
 
-// Start server
+// =========================
+// Error Handler
+// =========================
+
+app.use((err, req, res, next) => {
+  console.error(err);
+
+  res.status(500).json({
+    success: false,
+    message: err.message,
+  });
+});
+
+
+// =========================
+// Start Local Server
+// =========================
+
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => console.log(`🚀 Server running on port ${PORT}`));
+
+const startServer = async () => {
+  await connectDB();
+  startBiometricCron();
+
+  app.listen(PORT, () => {
+    console.log("=================================");
+    console.log("🚀 Server Started Successfully");
+    console.log(`🌐 http://localhost:${PORT}`);
+    console.log(`📦 MongoDB: ${mongoose.connection.name}`);
+    console.log("=================================");
+  });
+};
+
+// Vercel runs the exported app as a serverless function: no listen(), no cron
+if (process.env.VERCEL) connectDB();
+else startServer();
+
+export default app;

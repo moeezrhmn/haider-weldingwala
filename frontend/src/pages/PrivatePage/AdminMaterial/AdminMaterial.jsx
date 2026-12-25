@@ -47,8 +47,11 @@ const AdminMaterial = () => {
   const [formData, setFormData] = useState({
     name: '',
     price: '',
-    unit: 'piece'
+    unit: 'piece',
+    category: 'General',
+    image: ''
   });
+  const [newCategory, setNewCategory] = useState(false);
 
   // Delete modal
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -113,7 +116,7 @@ const AdminMaterial = () => {
   const fetchMaterials = async () => {
     try {
       setLoading(true);
-      const response = await getAllMaterials({ limit: 100 });
+      const response = await getAllMaterials({ limit: 2000 });
       if (response.success) {
         setMaterials(response.data);
         setFilteredMaterials(response.data);
@@ -148,6 +151,32 @@ const AdminMaterial = () => {
   };
 
   // Form handlers
+  const categories = [...new Set(['General', ...materials.map(m => m.category).filter(Boolean)])];
+
+  // Shrink the chosen photo to max 600px JPEG so it stays small in the database
+  const pickImage = (file) => {
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, 600 / Math.max(img.width, img.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      setFormData(f => ({ ...f, image: canvas.toDataURL('image/jpeg', 0.75) }));
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      setError('Could not read this picture');
+    };
+    img.src = url;
+  };
+
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     
@@ -186,7 +215,9 @@ const AdminMaterial = () => {
       const materialData = {
         name: formData.name.trim(),
         price: parseFloat(formData.price),
-        unit: formData.unit
+        unit: formData.unit,
+        category: formData.category.trim() || 'General',
+        image: formData.image
       };
 
       let response;
@@ -214,7 +245,8 @@ const AdminMaterial = () => {
   };
 
   const resetForm = () => {
-    setFormData({ name: '', price: '', unit: 'piece' });
+    setFormData({ name: '', price: '', unit: 'piece', category: 'General', image: '' });
+    setNewCategory(false);
     setEditingMaterial(null);
     setError(null);
   };
@@ -229,8 +261,11 @@ const AdminMaterial = () => {
     setFormData({
       name: material.name,
       price: material.price.toString(),
-      unit: material.unit
+      unit: material.unit,
+      category: material.category || 'General',
+      image: material.image || ''
     });
+    setNewCategory(false);
     setShowModal(true);
   };
 
@@ -470,7 +505,12 @@ const AdminMaterial = () => {
                 <tbody>
                   {filteredMaterials.map((material) => (
                     <tr key={material._id}>
-                      <td className="AdminMaterial-material-name">{material.name}</td>
+                      <td className="AdminMaterial-material-name">
+                        {material.image && (
+                          <img src={material.image} alt="" style={{ width: 40, height: 40, objectFit: 'cover', borderRadius: 6, marginRight: 8, verticalAlign: 'middle' }} />
+                        )}
+                        {material.name}
+                      </td>
                       <td className="AdminMaterial-material-price">{formatCurrency(material.price)}</td>
                       <td>
                         <span className="AdminMaterial-unit-badge">
@@ -563,6 +603,44 @@ const AdminMaterial = () => {
                         ))}
                       </select>
                     </div>
+                  </div>
+
+                  <div className="AdminMaterial-formGroup">
+                    <label>Category</label>
+                    <select
+                      value={newCategory ? '__new' : formData.category}
+                      onChange={(e) => {
+                        const isNew = e.target.value === '__new';
+                        setNewCategory(isNew);
+                        setFormData(f => ({ ...f, category: isNew ? '' : e.target.value }));
+                      }}
+                    >
+                      {categories.map(c => <option key={c} value={c}>{c}</option>)}
+                      <option value="__new">+ New category…</option>
+                    </select>
+                    {newCategory && (
+                      <input
+                        autoFocus
+                        type="text"
+                        style={{ marginTop: 8 }}
+                        placeholder="Category name"
+                        maxLength={50}
+                        required
+                        value={formData.category}
+                        onChange={(e) => setFormData(f => ({ ...f, category: e.target.value }))}
+                      />
+                    )}
+                  </div>
+
+                  <div className="AdminMaterial-formGroup">
+                    <label>Picture</label>
+                    <input type="file" accept="image/*" onChange={(e) => { pickImage(e.target.files[0]); e.target.value = ''; }} />
+                    {formData.image && (
+                      <div style={{ marginTop: 8 }}>
+                        <img src={formData.image} alt="Item" style={{ maxWidth: 120, maxHeight: 120, borderRadius: 8, display: 'block' }} />
+                        <button type="button" onClick={() => setFormData(f => ({ ...f, image: '' }))}>Remove picture</button>
+                      </div>
+                    )}
                   </div>
 
                   <div className="AdminMaterial-modalFooter">

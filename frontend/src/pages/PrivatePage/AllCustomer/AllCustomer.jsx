@@ -56,7 +56,7 @@ const AllCustomer = () => {
 
   // Status options for orders
   const statusOptions = [
-    { value: "pending", label: "Pending", icon: <MdPendingActions />, color: "#f59e0b" },
+    { value: "pending", label: "New Order", icon: <MdPendingActions />, color: "#f59e0b" },
     { value: "in-progress", label: "In Progress", icon: <MdOutlineLocalShipping />, color: "#3b82f6" },
     { value: "completed", label: "Completed", icon: <FiCheckCircle />, color: "#10b981" }
   ];

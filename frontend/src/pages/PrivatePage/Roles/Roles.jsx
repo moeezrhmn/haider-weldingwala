@@ -4,6 +4,7 @@ import roleService from '../../../api/roleService';
 import Sidebar from '../../../components/Sidebar/Sidebar';
 import API from '../../../api/axios';
 import './Roles.css';
+import { MENU } from '../../../components/Sidebar/menu';
 
 // React Icons - Main Icons
 import { 
@@ -39,69 +40,14 @@ import {
   FiChevronDown,
   FiChevronRight
 } from 'react-icons/fi';
-// ===== ALL PAGES LIST =====
-const ALL_PAGES = [
-  // Dashboard Pages
-  { id: 'admin-dashboard', name: 'Admin Dashboard', category: 'dashboard', icon: <FiHome /> },
-  { id: 'role-dashboard', name: 'Role Dashboard', category: 'dashboard', icon: <FiGrid /> },
-  
-  // Customer Pages
-  { id: 'add-customer', name: 'Add Customer (Admin)', category: 'customers', icon: <FiUserPlus /> },
-  { id: 'all-customers', name: 'All Customers (Admin)', category: 'customers', icon: <FiUsers /> },
-  { id: 'role-add-customer', name: 'Add Customer (Role)', category: 'customers', icon: <FiUserPlus /> },
-  { id: 'role-customers', name: 'View Customers (Role)', category: 'customers', icon: <FiUsers /> },
-  { id: 'customer-detail', name: 'Customer Detail', category: 'customers', icon: <FiUser /> },
-  { id: 'customer-orders', name: 'Customer Orders', category: 'customers', icon: <FiList /> },
-  
-  // Order Pages
-  { id: 'all-orders', name: 'All Orders (Admin)', category: 'orders', icon: <FiShoppingCart /> },
-  { id: 'role-orders', name: 'View Orders (Role)', category: 'orders', icon: <FiShoppingCart /> },
-  
-  // Labor Pages
-  { id: 'add-labor', name: 'Add Labor (Admin)', category: 'labor', icon: <FiBriefcase /> },
-  { id: 'all-labor', name: 'All Labor (Admin)', category: 'labor', icon: <FiUsers /> },
-  { id: 'role-add-labor', name: 'Add Labor (Role)', category: 'labor', icon: <FiBriefcase /> },
-  { id: 'role-labor', name: 'View Labor (Role)', category: 'labor', icon: <FiUsers /> },
-  { id: 'edit-labor', name: 'Edit Labor', category: 'labor', icon: <FiEdit /> },
-  { id: 'worker-details', name: 'Worker Details', category: 'labor', icon: <FiUser /> },
-  
-  // Attendance Pages
-  { id: 'attendance', name: 'Attendance (Admin)', category: 'attendance', icon: <FiCalendar /> },
-  { id: 'role-attendance', name: 'Attendance (Role)', category: 'attendance', icon: <FiCalendar /> },
-  
-  // Quotation Pages
-  { id: 'quotation-customer', name: 'Customer Quotations', category: 'quotations', icon: <FiFileText /> },
-  { id: 'all-quotations', name: 'All Quotations', category: 'quotations', icon: <FiFileText /> },
-  
-  // Material Pages
-  { id: 'admin-material', name: 'Material Management', category: 'material', icon: <FiPackage /> },
-  
-  // Payment & Expense Pages
-  { id: 'admin-payment', name: 'Payments (Admin)', category: 'financial', icon: <FiDollarSign /> },
-  { id: 'admin-expenses', name: 'Expenses (Admin)', category: 'financial', icon: <FiDollarSign /> },
-  { id: 'payments', name: 'Payments Overview', category: 'financial', icon: <FiDollarSign /> },
-  { id: 'expenses', name: 'Expenses Overview', category: 'financial', icon: <FiDollarSign /> },
-  
-  // Settings Pages
-  { id: 'roles-management', name: 'Role Management', category: 'settings', icon: <FiSettings /> },
-  { id: 'profile', name: 'Profile', category: 'settings', icon: <FiUser /> },
-  { id: 'account-settings', name: 'Account Settings', category: 'settings', icon: <FiSettings /> },
-  { id: 'theme-settings', name: 'Theme Settings', category: 'settings', icon: <FiSettings /> },
-  { id: 'profile-settings', name: 'Profile Settings', category: 'settings', icon: <FiUser /> }
-];
-
-// Categories with colors
-const CATEGORIES = {
-  dashboard: { name: 'Dashboard', color: '#4299e1', icon: <FiHome /> },
-  customers: { name: 'Customer Management', color: '#48bb78', icon: <FiUsers /> },
-  orders: { name: 'Order Management', color: '#ed8936', icon: <FiShoppingCart /> },
-  labor: { name: 'Labor Management', color: '#9f7aea', icon: <FiBriefcase /> },
-  attendance: { name: 'Attendance', color: '#f56565', icon: <FiCalendar /> },
-  quotations: { name: 'Quotations', color: '#38b2ac', icon: <FiFileText /> },
-  material: { name: 'Material', color: '#667eea', icon: <FiPackage /> },
-  financial: { name: 'Financial', color: '#fbbf24', icon: <FiDollarSign /> },
-  settings: { name: 'Settings', color: '#a0aec0', icon: <FiSettings /> }
-};
+// the list comes from the sidebar; admin-only options cannot be given to a role
+const COLORS = ['#4299e1', '#ed8936', '#9f7aea', '#48bb78', '#fbbf24', '#38b2ac', '#667eea', '#f56565'];
+const GROUPS = MENU.map((item) => ({ ...item, pages: (item.subMenu || [item]).filter((p) => !p.adminOnly) }))
+  .filter((item) => item.pages.length);
+const ALL_PAGES = GROUPS.flatMap((g) => g.pages.map((p) => ({ id: p.pageId, name: p.title, icon: p.icon, category: g.id })));
+const CATEGORIES = Object.fromEntries(
+  GROUPS.map((g, n) => [g.id, { name: g.title, icon: g.icon, color: COLORS[n % COLORS.length] }])
+);
 
 const Roles = () => {
   const navigate = useNavigate();
@@ -121,6 +67,9 @@ const Roles = () => {
   const [rolePermissions, setRolePermissions] = useState({});
   const [loadingPermissions, setLoadingPermissions] = useState(false);
   
+  // sidebar options ticked while adding a role
+  const [picked, setPicked] = useState([]);
+
   // Form State
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -328,6 +277,7 @@ const Roles = () => {
   };
 
   const resetForm = () => {
+    setPicked([]);
     setName('');
     setEmail('');
     setPassword('');
@@ -408,6 +358,8 @@ const Roles = () => {
       };
 
       const response = await roleService.createRole(roleData);
+      // 'role-dashboard' is the page a role user lands on after login
+      await API.post('/permissions/bulk', { roleId: response.role.id, pageIds: ['role-dashboard', ...picked] });
       showToast('success', response.message || 'Role created successfully');
       await fetchRoles();
       setShowModal(false);
@@ -896,6 +848,35 @@ const Roles = () => {
                             <span className="role-page-permission-view-value">
                               {selectedRole.permissions?.length || 0} pages
                             </span>
+                          </div>
+                        </div>
+                      )}
+
+                      {modalMode === 'add' && (
+                        <div className="role-page-permission-form-group">
+                          <label>
+                            <FaShieldAlt /> Sidebar options for this role ({picked.length}/{ALL_PAGES.length})
+                          </label>
+                          <div className="role-pick">
+                            {GROUPS.map((g) => (
+                              <div key={g.id} className="role-pick-group">
+                                <strong>{g.title}</strong>
+                                {g.pages.map((p) => (
+                                  <label key={p.pageId} className={picked.includes(p.pageId) ? 'on' : ''}>
+                                    <input
+                                      type="checkbox"
+                                      checked={picked.includes(p.pageId)}
+                                      onChange={() =>
+                                        setPicked((list) =>
+                                          list.includes(p.pageId) ? list.filter((x) => x !== p.pageId) : [...list, p.pageId]
+                                        )
+                                      }
+                                    />
+                                    {p.title}
+                                  </label>
+                                ))}
+                              </div>
+                            ))}
                           </div>
                         </div>
                       )}

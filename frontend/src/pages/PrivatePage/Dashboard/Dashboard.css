@@ -1,4 +1,4 @@
-/* Dashboard.css - Enhanced with Flexbox for 4 Cards in a Row */
+/* Dashboard.css - Clean Version (No ::before/::after, No Side Borders) */
 
 /* ============================================ */
 /* Base Styles */
@@ -216,7 +216,7 @@
 }
 
 /* ============================================ */
-/* Financial Cards - Flexbox */
+/* Financial Cards - 4 Cards in a Row */
 /* ============================================ */
 .dashboard__financial-section {
   display: flex;
@@ -227,8 +227,8 @@
 }
 
 .dashboard__financial-card {
-  flex: 1;
-  min-width: calc(33.333% - 1rem);
+  flex: 1 1 calc(25% - 1.125rem);
+  min-width: calc(25% - 1.125rem);
   background: var(--white);
   border-radius: 28px;
   padding: 1.5rem;
@@ -252,6 +252,7 @@
   position: relative;
   z-index: 1;
   transition: all 0.3s ease;
+  flex-shrink: 0;
 }
 
 .dashboard__financial-card--balance .dashboard__financial-icon {
@@ -269,30 +270,43 @@
   color: var(--white);
 }
 
+/* ✅ نیا کارڈ — صرف سفید، کوئی gradient نہیں، کوئی سائیڈ بارڈر نہیں */
+.dashboard__financial-card--advance .dashboard__financial-icon {
+  background: var(--warning-color);
+  color: var(--white);
+}
+
 .dashboard__financial-content {
   flex: 1;
+  min-width: 0;
 }
 
 .dashboard__financial-label {
   display: block;
-  font-size: 0.875rem;
+  font-size: 0.75rem;
   font-weight: 500;
   color: var(--text-muted);
   margin-bottom: 0.5rem;
   text-transform: uppercase;
   letter-spacing: 0.03em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .dashboard__financial-value {
   display: block;
-  font-size: 1.75rem;
+  font-size: 1.5rem;
   font-weight: 800;
   color: var(--text-primary);
   letter-spacing: -0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* ============================================ */
-/* Orders Section - 4 Cards in a Row */
+/* Orders Section - Cards in a Row */
 /* ============================================ */
 .dashboard__orders-section {
   background: var(--white);
@@ -340,8 +354,8 @@
 }
 
 .dashboard__order-card {
-  flex: 1;
-  min-width: calc(25% - 0.75rem);
+  flex: 1 1 calc(20% - 0.8rem);
+  min-width: calc(20% - 0.8rem);
   background: var(--light-gray);
   border-radius: 20px;
   padding: 1rem;
@@ -350,6 +364,13 @@
   gap: 1rem;
   transition: all 0.3s ease;
   border: 1px solid transparent;
+  cursor: pointer;
+}
+
+.dashboard__order-card:hover {
+  border-color: var(--primary-color);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 }
 
 .dashboard__order-icon {
@@ -362,6 +383,7 @@
   font-size: 1.25rem;
   transition: all 0.3s ease;
   color: var(--white);
+  flex-shrink: 0;
 }
 
 .dashboard__order-icon--ordered {
@@ -386,16 +408,20 @@
 
 .dashboard__order-info {
   flex: 1;
+  min-width: 0;
 }
 
 .dashboard__order-label {
   display: block;
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   font-weight: 500;
   color: var(--text-muted);
   margin-bottom: 0.25rem;
   text-transform: uppercase;
   letter-spacing: 0.03em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .dashboard__order-value {
@@ -413,7 +439,7 @@
 }
 
 /* ============================================ */
-/* Payment Section - 4 Cards in a Row */
+/* Payment Section */
 /* ============================================ */
 .dashboard__payment-section {
   background: var(--white);
@@ -444,7 +470,7 @@
 }
 
 .dashboard__payment-card {
-  flex: 1;
+  flex: 1 1 calc(25% - 0.75rem);
   min-width: calc(25% - 0.75rem);
   border-radius: 20px;
   padding: 1.25rem;
@@ -456,22 +482,12 @@
   overflow: hidden;
   background: var(--white);
   border: 1px solid var(--border-color);
+  cursor: pointer;
 }
 
-.dashboard__payment-card--pending {
-  border-left: 4px solid var(--warning-color);
-}
-
-.dashboard__payment-card--partial {
-  border-left: 4px solid var(--info-color);
-}
-
-.dashboard__payment-card--complete {
-  border-left: 4px solid var(--success-color);
-}
-
-.dashboard__payment-card--warning {
-  border-left: 4px solid #f97316;
+.dashboard__payment-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 }
 
 .dashboard__payment-icon {
@@ -484,6 +500,7 @@
   font-size: 1.25rem;
   transition: all 0.3s ease;
   color: var(--white);
+  flex-shrink: 0;
 }
 
 .dashboard__payment-card--pending .dashboard__payment-icon {
@@ -504,16 +521,20 @@
 
 .dashboard__payment-info {
   flex: 1;
+  min-width: 0;
 }
 
 .dashboard__payment-label {
   display: block;
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   font-weight: 600;
   color: var(--text-muted);
   margin-bottom: 0.25rem;
   text-transform: uppercase;
   letter-spacing: 0.03em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .dashboard__payment-value {
@@ -524,7 +545,7 @@
 }
 
 /* ============================================ */
-/* Customer Section - 2 Cards in a Row */
+/* Customer Section */
 /* ============================================ */
 .dashboard__customer-section {
   background: var(--white);
@@ -741,7 +762,7 @@
 }
 
 /* ============================================ */
-/* Payment Amount Section - 3 Cards in a Row */
+/* Payment Amount Section - 4 Cards in a Row */
 /* ============================================ */
 .dashboard__payment-amount-section {
   margin-top: 1.5rem;
@@ -767,9 +788,10 @@
   gap: 1rem;
 }
 
+/* ✅ سب کارڈز ایک جیسے — کوئی gradient نہیں، کوئی سائیڈ بارڈر نہیں */
 .dashboard__payment-amount-card {
-  flex: 1;
-  min-width: calc(33.333% - 0.75rem);
+  flex: 1 1 calc(25% - 0.75rem);
+  min-width: calc(25% - 0.75rem);
   background: var(--white);
   border-radius: 20px;
   padding: 1rem;
@@ -782,18 +804,6 @@
   overflow: hidden;
 }
 
-.dashboard__payment-amount-card.pending-status {
-  border-left: 4px solid var(--warning-color);
-}
-
-.dashboard__payment-amount-card.progress-status {
-  border-left: 4px solid var(--info-color);
-}
-
-.dashboard__payment-amount-card.completed-status {
-  border-left: 4px solid var(--success-color);
-}
-
 .payment-amount-icon {
   width: 48px;
   height: 48px;
@@ -804,6 +814,7 @@
   font-size: 1.25rem;
   background: var(--light-gray);
   color: var(--text-primary);
+  flex-shrink: 0;
 }
 
 .dashboard__payment-amount-card.pending-status .payment-amount-icon {
@@ -821,32 +832,48 @@
   color: var(--success-color);
 }
 
+/* ✅ WIP Expense کارڈ — صرف سادہ سفید، کوئی gradient/بارڈر نہیں */
+.dashboard__payment-amount-card.wip-expense-status .payment-amount-icon {
+  background: rgba(239, 68, 68, 0.1);
+  color: #dc2626;
+}
+
 .payment-amount-info {
   flex: 1;
+  min-width: 0;
 }
 
 .payment-amount-label {
   display: block;
-  font-size: 0.7rem;
+  font-size: 0.65rem;
   font-weight: 600;
   color: var(--text-muted);
   margin-bottom: 0.25rem;
   text-transform: uppercase;
   letter-spacing: 0.03em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .payment-amount-value {
   display: block;
-  font-size: 1.125rem;
+  font-size: 1rem;
   font-weight: 800;
   color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .payment-amount-sub {
   display: block;
-  font-size: 0.65rem;
+  font-size: 0.6rem;
   color: var(--text-muted);
   margin-top: 0.25rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* ============================================ */
@@ -899,8 +926,26 @@
 }
 
 /* ============================================ */
-/* Responsive Design - Flexbox Breakpoints */
+/* Responsive Design */
 /* ============================================ */
+@media (max-width: 1400px) {
+  .dashboard__financial-card {
+    min-width: calc(50% - 0.75rem);
+  }
+
+  .dashboard__payment-amount-card {
+    min-width: calc(50% - 0.5rem);
+  }
+
+  .dashboard__order-card {
+    min-width: calc(33.333% - 0.7rem);
+  }
+
+  .dashboard__payment-card {
+    min-width: calc(50% - 0.5rem);
+  }
+}
+
 @media (max-width: 1200px) {
   .dashboard__order-card {
     min-width: calc(33.333% - 0.75rem);
@@ -922,7 +967,7 @@
   }
   
   .dashboard__financial-card {
-    min-width: 100%;
+    min-width: calc(50% - 0.75rem);
   }
   
   .dashboard__customer-card {
@@ -1000,6 +1045,7 @@
   
   .dashboard__financial-card {
     padding: 1rem;
+    min-width: 100%;
   }
   
   .dashboard__financial-icon {
@@ -1055,9 +1101,10 @@
 ::-webkit-scrollbar-thumb:hover {
   background: var(--dark-gray);
 }
-/* Updated Charts Section Styles - 2 Charts per Row */
 
-/* Charts Section */
+/* ============================================ */
+/* Charts Section Styles - 2 Charts per Row */
+/* ============================================ */
 .dashboard__charts-section {
   margin-top: 2rem;
   animation: fadeInUp 0.5s ease;
@@ -1130,6 +1177,7 @@
   justify-content: center;
   background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));
   box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+  flex-shrink: 0;
 }
 
 .chart-icon-wrapper svg {
@@ -1185,7 +1233,7 @@
   display: inline-block;
 }
 
-/* Responsive for charts - 2 per row on desktop, 1 per row on mobile */
+/* Responsive for charts */
 @media (max-width: 1024px) {
   .dashboard__charts-grid {
     grid-template-columns: 1fr;
@@ -1221,17 +1269,6 @@
 }
 
 /* Animation for charts */
-@keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 .dashboard__chart-card {
   animation: fadeInUp 0.5s ease backwards;
 }

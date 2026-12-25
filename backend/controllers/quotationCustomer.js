@@ -1,9 +1,9 @@
-// backend/controllers/quotationCustomerController.js
-import QuotationCustomer from "../models/quotationCustomer.js";
+// backend/controllers/quotationcustomerController.js
+import quotationcustomer from "../models/quotationCustomer.js";
 import Quotation from "../models/quotation.js";
 
 // ✅ Create Quotation Customer
-export const createQuotationCustomer = async (req, res) => {
+export const createquotationcustomer = async (req, res) => {
   try {
     console.log("📝 Creating quotation customer:", req.body);
 
@@ -23,7 +23,7 @@ export const createQuotationCustomer = async (req, res) => {
     }
 
     // Check if customer exists with same phone
-    const existingCustomer = await QuotationCustomer.findOne({ 
+    const existingCustomer = await quotationcustomer.findOne({ 
       phone: req.body.phone 
     });
 
@@ -39,7 +39,7 @@ export const createQuotationCustomer = async (req, res) => {
     const adminName = req.admin.name;
 
     // Create new customer
-    const customer = await QuotationCustomer.create({
+    const customer = await quotationcustomer.create({
       name: req.body.name.trim(),
       phone: req.body.phone.trim(),
       address: req.body.address ? req.body.address.trim() : "",
@@ -81,11 +81,11 @@ export const createQuotationCustomer = async (req, res) => {
 };
 
 // ✅ Get All Quotation Customers
-export const getAllQuotationCustomers = async (req, res) => {
+export const getAllquotationcustomers = async (req, res) => {
   try {
     const adminId = req.admin._id;
 
-    const customers = await QuotationCustomer.find({ 
+    const customers = await quotationcustomer.find({ 
       createdBy: adminId,
       isActive: true 
     })
@@ -121,11 +121,11 @@ export const getAllQuotationCustomers = async (req, res) => {
 };
 
 // ✅ Get Single Quotation Customer
-export const getQuotationCustomerById = async (req, res) => {
+export const getquotationcustomerById = async (req, res) => {
   try {
     const { id } = req.params;
     
-    const customer = await QuotationCustomer.findById(id);
+    const customer = await quotationcustomer.findById(id);
 
     if (!customer) {
       return res.status(404).json({
@@ -164,10 +164,10 @@ export const getQuotationCustomerById = async (req, res) => {
 };
 
 // ✅ Update Quotation Customer
-export const updateQuotationCustomer = async (req, res) => {
+export const updatequotationcustomer = async (req, res) => {
   try {
     const { id } = req.params;
-    const customer = await QuotationCustomer.findById(id);
+    const customer = await quotationcustomer.findById(id);
 
     if (!customer) {
       return res.status(404).json({
@@ -186,7 +186,7 @@ export const updateQuotationCustomer = async (req, res) => {
 
     // Check phone uniqueness if changed
     if (req.body.phone && req.body.phone !== customer.phone) {
-      const existingCustomer = await QuotationCustomer.findOne({ 
+      const existingCustomer = await quotationcustomer.findOne({ 
         phone: req.body.phone 
       });
       
@@ -208,7 +208,7 @@ export const updateQuotationCustomer = async (req, res) => {
     updateData.updatedAt = new Date();
 
     // Update customer
-    const updatedCustomer = await QuotationCustomer.findByIdAndUpdate(
+    const updatedCustomer = await quotationcustomer.findByIdAndUpdate(
       id,
       updateData,
       { new: true, runValidators: true }
@@ -246,10 +246,10 @@ export const updateQuotationCustomer = async (req, res) => {
 };
 
 // ✅ Delete Quotation Customer (Soft Delete)
-export const deleteQuotationCustomer = async (req, res) => {
+export const deletequotationcustomer = async (req, res) => {
   try {
     const { id } = req.params;
-    const customer = await QuotationCustomer.findById(id);
+    const customer = await quotationcustomer.findById(id);
 
     if (!customer) {
       return res.status(404).json({
@@ -300,7 +300,7 @@ export const deleteQuotationCustomer = async (req, res) => {
 };
 
 // ✅ Search Quotation Customers
-export const searchQuotationCustomers = async (req, res) => {
+export const searchquotationcustomers = async (req, res) => {
   try {
     const { query } = req.query;
     const adminId = req.admin._id;
@@ -312,7 +312,7 @@ export const searchQuotationCustomers = async (req, res) => {
       });
     }
 
-    const customers = await QuotationCustomer.find({
+    const customers = await quotationcustomer.find({
       createdBy: adminId,
       isActive: true,
       $or: [
@@ -347,7 +347,7 @@ export const updateQuotationStats = async (customerId) => {
     const lastQuotation = await Quotation.findOne({ customer: customerId })
       .sort({ createdAt: -1 });
 
-    await QuotationCustomer.findByIdAndUpdate(customerId, {
+    await quotationcustomer.findByIdAndUpdate(customerId, {
       totalQuotations: quotationsCount,
       lastQuotationDate: lastQuotation?.createdAt || null
     });
@@ -358,7 +358,7 @@ export const updateQuotationStats = async (customerId) => {
 };
 
 // ✅ Get Quotation Customer by Phone Number
-export const getQuotationCustomerByPhone = async (req, res) => {
+export const getquotationcustomerByPhone = async (req, res) => {
   try {
     const { phone } = req.params;
     const adminId = req.admin._id;
@@ -376,7 +376,7 @@ export const getQuotationCustomerByPhone = async (req, res) => {
     const cleanPhone = phone.replace(/\D/g, '');
     
     // Find customer by phone number and admin
-    const customer = await QuotationCustomer.findOne({ 
+    const customer = await quotationcustomer.findOne({ 
       phone: { $regex: cleanPhone, $options: 'i' },
       createdBy: adminId,
       isActive: true 

@@ -130,6 +130,20 @@ const paymentService = {
   },
 
   /**
+   * Salary sheet: every active worker's salary for one month, from attendance
+   * @param {number} month - 1-12
+   * @param {number} year
+   */
+  getSalarySheet: async (month, year) => {
+    try {
+      const response = await API.get('/worker-payment/salary-sheet', { params: { month, year } });
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: error.message };
+    }
+  },
+
+  /**
    * Calculate payment percentage
    * @param {number} totalEarnings - Total earnings
    * @param {number} totalPaid - Total paid

@@ -16,8 +16,6 @@ export const protect = async (req, res, next) => {
   try {
     // Verify token
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    console.log("Decoded token:", decoded);
-    
     // ---------- YEH CONDITION ADD KARO ----------
     // Agar decoded mein type 'role' hai to Role model se check karo
     if (decoded.type === 'role' || decoded.role === 'manager' || decoded.role === 'staff') {
@@ -29,12 +27,17 @@ export const protect = async (req, res, next) => {
           message: "Role not found" 
         });
       }
+      if (role.status !== 'Active') {
+        return res.status(401).json({
+          success: false,
+          message: "Account is not active"
+        });
+      }
       req.role = role;
       req.user = role;
       req.userType = 'role';
       req.userId = role._id;
-      console.log("✅ Role authenticated:", role.email);
-      return next(); // ← IMPORTANT: next() call karo
+      return next();
     }
     // --------------------------------------------
     
@@ -68,6 +71,12 @@ export const protect = async (req, res, next) => {
     
     const role = await Role.findById(decoded.id || decoded._id || decoded.userId).select('-password');
     if (role) {
+      if (role.status !== 'Active') {
+        return res.status(401).json({
+          success: false,
+          message: "Account is not active"
+        });
+      }
       req.role = role;
       req.user = role;
       req.userType = 'role';
@@ -88,4 +97,27 @@ export const protect = async (req, res, next) => {
       message: "Token invalid or expired" 
     });
   }
+};
+
+// Only Admin accounts may continue
+export const adminOnly = (req, res, next) => {
+  if (req.userType !== "admin") {
+    return res.status(403).json({
+      success: false,
+      message: "Admin access required"
+    });
+  }
+  next();
+};
+
+// Admin, or a role user acting on their own record (param name: roleId or id)
+export const adminOrSelf = (paramName = "id") => (req, res, next) => {
+  if (req.userType === "admin") return next();
+  if (req.userType === "role" && String(req.userId) === String(req.params[paramName])) {
+    return next();
+  }
+  return res.status(403).json({
+    success: false,
+    message: "Access denied"
+  });
 };

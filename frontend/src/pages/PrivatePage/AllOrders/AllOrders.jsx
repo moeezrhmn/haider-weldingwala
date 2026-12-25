@@ -20,6 +20,7 @@ import {
 import Sidebar from '../../../components/Sidebar/Sidebar';
 import { getAllOrders } from '../../../api/orderApi';
 import './AllOrders.css';
+import NewOrderPicker from './NewOrderPicker';
 
 const AllOrders = () => {
   const navigate = useNavigate();
@@ -44,7 +45,7 @@ const AllOrders = () => {
   // Order status — backend enum: pending | in-progress | completed
   const statusOptions = [
     { value: 'all', label: 'All Orders', color: 'var(--text-muted)' },
-    { value: 'pending', label: 'Pending', icon: <MdPendingActions />, color: 'var(--warning-color)' },
+    { value: 'pending', label: 'New Order', icon: <MdPendingActions />, color: 'var(--warning-color)' },
     { value: 'in-progress', label: 'In Progress', icon: <MdOutlineLocalShipping />, color: 'var(--info-color)' },
     { value: 'completed', label: 'Completed', icon: <MdCheckCircle />, color: 'var(--success-color)' }
   ];
@@ -278,6 +279,7 @@ const AllOrders = () => {
           </div>
 
           <div className="allorder-header-actions">
+            <NewOrderPicker />
             <button
               className="allorder-refresh-btn"
               onClick={handleRefresh}

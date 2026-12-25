@@ -466,7 +466,7 @@ export default function AddCustomer() {
 
     setAllItems([...allItems, newWork]);
 
-    // Clear current work form
+    // Clear current work order
     setWorkName("");
     setWorkQty(1);
     setCurrentWorkMaterials([]);

@@ -29,6 +29,13 @@ const adminMaterialSchema = new mongoose.Schema({
     trim: true
   },
   
+  // Item picture, stored as a small data URL (resized in the browser) so it also works on serverless hosting
+  image: {
+    type: String,
+    default: "",
+    validate: [(v) => !v || (/^data:image\/(jpeg|png|webp);base64,/.test(v) && v.length <= 400000), "Invalid or too large picture"]
+  },
+
   // Stock Information
   stock: {
     type: Number,

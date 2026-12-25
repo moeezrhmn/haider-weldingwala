@@ -1,5 +1,5 @@
 import Quotation from "../models/quotation.js";
-import QuotationCustomer from "../models/quotationCustomer.js";
+import quotationcustomer from "../models/quotationCustomer.js";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
@@ -122,7 +122,7 @@ export const createQuotation = async (req, res) => {
     const adminName = req.admin.name;
 
     // Get customer details
-    const customerData = await QuotationCustomer.findById(customer);
+    const customerData = await quotationcustomer.findById(customer);
     if (!customerData) {
       return res.status(404).json({
         success: false,
@@ -225,7 +225,7 @@ export const createQuotation = async (req, res) => {
     });
 
     // Update customer's quotation count
-    await QuotationCustomer.findByIdAndUpdate(customer, {
+    await quotationcustomer.findByIdAndUpdate(customer, {
       $inc: { totalQuotations: 1 },
       lastQuotationDate: new Date()
     });
@@ -481,7 +481,7 @@ export const deleteQuotation = async (req, res) => {
     await quotation.deleteOne();
 
     // Update customer's quotation count
-    await QuotationCustomer.findByIdAndUpdate(quotation.customer, {
+    await quotationcustomer.findByIdAndUpdate(quotation.customer, {
       $inc: { totalQuotations: -1 }
     });
 

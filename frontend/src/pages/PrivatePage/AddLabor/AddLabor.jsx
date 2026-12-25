@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import laborService from '../../../api/laborService';
 import './AddLabor.css';
 import Sidebar from '../../../components/Sidebar/Sidebar';
+import WorkerExtraFields from '../../../components/WorkerExtra/WorkerExtraFields';
+import { emptyExtra, extraFrom } from '../../../components/WorkerExtra/workerExtra';
 
 const AddLabor = ({ onLaborAdded }) => {
   const [formData, setFormData] = useState({
@@ -9,13 +11,15 @@ const AddLabor = ({ onLaborAdded }) => {
     fatherName: '',
     cnic: '',
     mobile: '',
-    paymentType: 'Per Day', 
+    paymentType: 'Monthly',
+    monthlySalary: '',
     perDayRate: '',
     designation: 'Labor',
     joiningDate: new Date().toISOString().split('T')[0],
     presentAddress: '',
     city: 'Lahore',
-    employmentStatus: 'Active'
+    employmentStatus: 'Active',
+    ...emptyExtra()
   });
 
   const [loading, setLoading] = useState(false);
@@ -88,8 +92,12 @@ const AddLabor = ({ onLaborAdded }) => {
     if (!formData.cnic.trim()) errors.cnic = 'CNIC is required';
     if (!formData.mobile.trim()) errors.mobile = 'Mobile number is required';
     
-    // Per Day Rate is required
-    if (!formData.perDayRate || parseFloat(formData.perDayRate) <= 0) {
+    // Pay is required: monthly salary or per day rate, depending on the pay type
+    if (formData.paymentType === 'Monthly') {
+      if (!formData.monthlySalary || parseFloat(formData.monthlySalary) <= 0) {
+        errors.monthlySalary = 'Valid monthly salary is required';
+      }
+    } else if (!formData.perDayRate || parseFloat(formData.perDayRate) <= 0) {
       errors.perDayRate = 'Valid per day rate is required';
     }
     
@@ -115,14 +123,15 @@ const AddLabor = ({ onLaborAdded }) => {
       fatherName: formData.fatherName,
       cnic: formData.cnic,
       mobile: formData.mobile,
-      paymentType: 'Per Day',
-      perDayRate: parseFloat(formData.perDayRate),
-      monthlySalary: 0, // Zero for per day workers
+      paymentType: formData.paymentType,
+      monthlySalary: formData.paymentType === 'Monthly' ? parseFloat(formData.monthlySalary) : 0,
+      perDayRate: formData.paymentType === 'Per Day' ? parseFloat(formData.perDayRate) : 0,
       designation: formData.designation,
       joiningDate: formData.joiningDate,
       presentAddress: formData.presentAddress,
       city: formData.city,
-      employmentStatus: formData.employmentStatus
+      employmentStatus: formData.employmentStatus,
+      ...extraFrom(formData)
     };
 
     console.log('Submitting data:', submitData);
@@ -138,13 +147,15 @@ const AddLabor = ({ onLaborAdded }) => {
         fatherName: '',
         cnic: '',
         mobile: '',
-        paymentType: 'Per Day',
+        paymentType: 'Monthly',
+        monthlySalary: '',
         perDayRate: '',
         designation: 'Labor',
         joiningDate: new Date().toISOString().split('T')[0],
         presentAddress: '',
         city: 'Lahore',
-        employmentStatus: 'Active'
+        employmentStatus: 'Active',
+        ...emptyExtra()
       });
       setFieldErrors({});
 
@@ -165,31 +176,31 @@ const AddLabor = ({ onLaborAdded }) => {
   };
 
   return (
-    <div className="add-labor-container  sideber-container-Mobile">
+    <div className="admin-material-container  sideber-container-Mobile">
       <Sidebar />
       
-      <div className="add-labor-content">
+      <div className="admin-material-content">
         {/* Toast Message */}
         {toast.show && (
-          <div className={`add-labor-toast ${toast.type}`}>
-            <div className="add-labor-toast-content">
+          <div className={`admin-material-toast ${toast.type}`}>
+            <div className="admin-material-toast-content">
               <span>{toast.message}</span>
             </div>
-            <button className="add-labor-toast-close" onClick={hideToast}>
+            <button className="admin-material-toast-close" onClick={hideToast}>
               ×
             </button>
           </div>
         )}
 
-        <div className="add-labor-form-container">
-          <div className="add-labor-form-header">
+        <div className="admin-material-form-container">
+          <div className="admin-material-form-header">
             <h2>Add New Labor</h2>
             <p>Fill in the labor details below</p>
           </div>
 
-          <form onSubmit={handleSubmit} className="add-labor-form">
-            <div className="add-labor-form-row">
-              <div className="add-labor-form-group">
+          <form onSubmit={handleSubmit} className="admin-material-form">
+            <div className="admin-material-form-row">
+              <div className="admin-material-form-group">
                 <label>Full Name *</label>
                 <input
                   type="text"
@@ -199,10 +210,10 @@ const AddLabor = ({ onLaborAdded }) => {
                   className={fieldErrors.name ? 'error' : ''}
                   placeholder="Enter full name"
                 />
-                {fieldErrors.name && <small className="add-labor-error-text">{fieldErrors.name}</small>}
+                {fieldErrors.name && <small className="admin-material-error-text">{fieldErrors.name}</small>}
               </div>
 
-              <div className="add-labor-form-group">
+              <div className="admin-material-form-group">
                 <label>Father's Name *</label>
                 <input
                   type="text"
@@ -212,12 +223,12 @@ const AddLabor = ({ onLaborAdded }) => {
                   className={fieldErrors.fatherName ? 'error' : ''}
                   placeholder="Enter father's name"
                 />
-                {fieldErrors.fatherName && <small className="add-labor-error-text">{fieldErrors.fatherName}</small>}
+                {fieldErrors.fatherName && <small className="admin-material-error-text">{fieldErrors.fatherName}</small>}
               </div>
             </div>
 
-            <div className="add-labor-form-row">
-              <div className="add-labor-form-group">
+            <div className="admin-material-form-row">
+              <div className="admin-material-form-group">
                 <label>CNIC Number *</label>
                 <input
                   type="text"
@@ -228,10 +239,10 @@ const AddLabor = ({ onLaborAdded }) => {
                   placeholder="Enter CNIC number"
                 />
                 <small>No length restriction</small>
-                {fieldErrors.cnic && <small className="add-labor-error-text">{fieldErrors.cnic}</small>}
+                {fieldErrors.cnic && <small className="admin-material-error-text">{fieldErrors.cnic}</small>}
               </div>
 
-              <div className="add-labor-form-group">
+              <div className="admin-material-form-group">
                 <label>Mobile Number *</label>
                 <input
                   type="tel"
@@ -242,31 +253,61 @@ const AddLabor = ({ onLaborAdded }) => {
                   placeholder="Enter mobile number"
                 />
                 <small>No length restriction</small>
-                {fieldErrors.mobile && <small className="add-labor-error-text">{fieldErrors.mobile}</small>}
+                {fieldErrors.mobile && <small className="admin-material-error-text">{fieldErrors.mobile}</small>}
               </div>
             </div>
 
-            {/* Per Day Rate Field */}
-            <div className="add-labor-form-row">
-              <div className="add-labor-form-group add-labor-full-width">
-                <label>Per Day Rate (PKR) *</label>
-                <input
-                  type="number"
-                  name="perDayRate"
-                  value={formData.perDayRate}
-                  onChange={handleChange}
-                  className={fieldErrors.perDayRate ? 'error' : ''}
-                  min="0"
-                  step="100"
-                  placeholder="Enter per day rate"
-                />
-                <small>You can add any amount per day</small>
-                {fieldErrors.perDayRate && <small className="add-labor-error-text">{fieldErrors.perDayRate}</small>}
+            {/* Pay type + salary */}
+            <div className="admin-material-form-row">
+              <div className="admin-material-form-group">
+                <label>Pay Type *</label>
+                <select name="paymentType" value={formData.paymentType} onChange={handleChange}>
+                  <option value="Monthly">Monthly salary</option>
+                  <option value="Per Day">Per day</option>
+                </select>
               </div>
+
+              {formData.paymentType === 'Monthly' ? (
+                <div className="admin-material-form-group">
+                  <label>Monthly Salary (PKR) *</label>
+                  <input
+                    type="number"
+                    name="monthlySalary"
+                    value={formData.monthlySalary}
+                    onChange={handleChange}
+                    className={fieldErrors.monthlySalary ? 'error' : ''}
+                    min="0"
+                    step="500"
+                    placeholder="Enter monthly salary"
+                  />
+                  <small>
+                    {parseFloat(formData.monthlySalary) > 0
+                      ? `Earned by attendance: about Rs. ${Math.round(parseFloat(formData.monthlySalary) / 26).toLocaleString()} per working day (salary ÷ 26)`
+                      : 'Income is calculated from attendance: salary ÷ 26 for each day worked'}
+                  </small>
+                  {fieldErrors.monthlySalary && <small className="admin-material-error-text">{fieldErrors.monthlySalary}</small>}
+                </div>
+              ) : (
+                <div className="admin-material-form-group">
+                  <label>Per Day Rate (PKR) *</label>
+                  <input
+                    type="number"
+                    name="perDayRate"
+                    value={formData.perDayRate}
+                    onChange={handleChange}
+                    className={fieldErrors.perDayRate ? 'error' : ''}
+                    min="0"
+                    step="100"
+                    placeholder="Enter per day rate"
+                  />
+                  <small>Paid for each day worked</small>
+                  {fieldErrors.perDayRate && <small className="admin-material-error-text">{fieldErrors.perDayRate}</small>}
+                </div>
+              )}
             </div>
 
-            <div className="add-labor-form-row">
-              <div className="add-labor-form-group">
+            <div className="admin-material-form-row">
+              <div className="admin-material-form-group">
                 <label>Designation</label>
                 <select name="designation" value={formData.designation} onChange={handleChange}>
                   <option value="Labor">Labor</option>
@@ -277,19 +318,19 @@ const AddLabor = ({ onLaborAdded }) => {
                 </select>
               </div>
 
-              <div className="add-labor-form-group">
+              <div className="admin-material-form-group">
                 <label>Joining Date</label>
                 <input type="date" name="joiningDate" value={formData.joiningDate} onChange={handleChange} />
               </div>
             </div>
 
-            <div className="add-labor-form-row">
-              <div className="add-labor-form-group">
+            <div className="admin-material-form-row">
+              <div className="admin-material-form-group">
                 <label>City</label>
                 <input type="text" name="city" value={formData.city} onChange={handleChange} placeholder="Enter city" />
               </div>
 
-              <div className="add-labor-form-group">
+              <div className="admin-material-form-group">
                 <label>Status</label>
                 <select name="employmentStatus" value={formData.employmentStatus} onChange={handleChange}>
                   <option value="Active">Active</option>
@@ -299,22 +340,24 @@ const AddLabor = ({ onLaborAdded }) => {
               </div>
             </div>
 
-            <div className="add-labor-form-group add-labor-full-width">
+            <div className="admin-material-form-group admin-material-full-width">
               <label>Present Address</label>
               <textarea name="presentAddress" value={formData.presentAddress} onChange={handleChange} rows="3" placeholder="Enter complete address" />
             </div>
 
-            <div className="add-labor-form-actions">
-              <button type="submit" className="add-labor-submit-btn" disabled={loading}>
+
+            <WorkerExtraFields formData={formData} setFormData={setFormData} />
+            <div className="admin-material-form-actions">
+              <button type="submit" className="admin-material-submit-btn" disabled={loading}>
                 {loading ? <>Please wait...</> : <>Add Labor</>}
               </button>
               
-              <button type="button" className="add-labor-reset-btn" onClick={() => {
+              <button type="button" className="admin-material-reset-btn" onClick={() => {
                 setFormData({
-                  name: '', fatherName: '', cnic: '', mobile: '', paymentType: 'Per Day',
-                  perDayRate: '', designation: 'Labor',
+                  name: '', fatherName: '', cnic: '', mobile: '', paymentType: 'Monthly',
+                  monthlySalary: '', perDayRate: '', designation: 'Labor',
                   joiningDate: new Date().toISOString().split('T')[0],
-                  presentAddress: '', city: 'Lahore', employmentStatus: 'Active'
+                  presentAddress: '', city: 'Lahore', employmentStatus: 'Active', ...emptyExtra()
                 });
                 setFieldErrors({});
               }}>
@@ -323,7 +366,7 @@ const AddLabor = ({ onLaborAdded }) => {
             </div>
           </form>
 
-          <div className="add-labor-info-box">
+          <div className="admin-material-info-box">
             <h4>Payment Information:</h4>
             <p>✓ Per day worker: You can add any amount per day. No restrictions!</p>
           </div>

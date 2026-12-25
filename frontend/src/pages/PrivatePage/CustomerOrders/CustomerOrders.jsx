@@ -15,7 +15,8 @@ import {
   MdOutlineRefresh, MdPayment
 } from 'react-icons/md';
 import Sidebar from '../../../components/Sidebar/Sidebar';
-import { getOrderById, updateOrder } from '../../../api/orderApi';
+import { getOrderById, markMaterialReceived } from '../../../api/orderApi';
+import { printPicture } from '../../../components/OrderPicture/orderPicture';
 import { getCustomerById } from '../../../api/customerApi';
 import { 
   createExpense,
@@ -86,7 +87,7 @@ const CustomerOrders = () => {
 
   // Order status options — matches backend enum: pending | in-progress | completed
   const statusOptions = [
-    { value: "pending", label: "Pending", icon: <MdPendingActions />, color: "#f59e0b" },
+    { value: "pending", label: "New Order", icon: <MdPendingActions />, color: "#f59e0b" },
     { value: "in-progress", label: "In Progress", icon: <MdOutlineLocalShipping />, color: "#3b82f6" },
     { value: "completed", label: "Completed", icon: <FiCheckCircle />, color: "#10b981" }
   ];
@@ -251,23 +252,16 @@ const CustomerOrders = () => {
     setTimeout(() => setToast({ show: false, message: "", type: "" }), 3000);
   };
 
-  // Handle Status Change — updates order status (pending | in-progress | completed)
-  const handleStatusChange = async (newStatus) => {
+  // Material in hand without a purchase entry (from stock, or given by the customer)
+  const handleMaterialReceived = async () => {
+    if (!window.confirm("Mark material as received for this order?")) return;
     try {
       setSubmitting(true);
-      
-      const response = await updateOrder(order._id, { status: newStatus });
-      console.log("Status updated:", response.data);
-      
-      showToast(`Order status updated to ${newStatus}`, "success");
-      
-      // Refresh order details
+      await markMaterialReceived(order._id);
+      showToast("Material received", "success");
       fetchOrderDetails();
-      setIsStatusDropdownOpen(false);
-      
     } catch (error) {
-      console.error("Error updating status:", error);
-      showToast(error.response?.data?.message || "Failed to update status", "error");
+      showToast(error.response?.data?.message || "Failed to update", "error");
     } finally {
       setSubmitting(false);
     }
@@ -306,6 +300,7 @@ const CustomerOrders = () => {
       
       showToast("Expense added successfully!", "success");
       fetchOrderExpenses(order._id, false);
+      fetchOrderDetails(); // status may have changed
       
     } catch (error) {
       console.error("Error adding expense:", error);
@@ -360,6 +355,7 @@ const CustomerOrders = () => {
       
       showToast("Expense updated successfully!", "success");
       fetchOrderExpenses(order._id, false);
+      fetchOrderDetails(); // status may have changed
       
     } catch (error) {
       console.error("Error updating expense:", error);
@@ -379,6 +375,7 @@ const CustomerOrders = () => {
       await deleteExpense(expenseId);
       showToast("Expense deleted successfully!", "success");
       fetchOrderExpenses(order._id, false);
+      fetchOrderDetails(); // status may have changed
     } catch (error) {
       console.error("Error deleting expense:", error);
       showToast(error.response?.data?.message || error.message || "Failed to delete expense", "error");
@@ -700,7 +697,55 @@ const CustomerOrders = () => {
                 <FiDollarSign className="btn-icon-customer-orders" />
                 Add Payment (Remaining: {formatCurrency(order.remainingBalance)})
               </button>
+              
             )}
+<button
+  onClick={() => navigate(`/print-invoice/${order._id}`)}
+  style={{
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '6px',
+    padding: '6px 14px',
+    background: '#1565C0',
+    color: '#fff',
+    border: 'none',
+    borderRadius: '6px',
+    fontSize: '12px',
+    fontWeight: '600',
+    cursor: 'pointer',
+    whiteSpace: 'nowrap',
+    lineHeight: '1.2',
+    transition: 'all 0.2s ease',
+  }}
+  onMouseEnter={(e) => {
+    e.currentTarget.style.background = '#0d47a1';
+    e.currentTarget.style.transform = 'translateY(-1px)';
+  }}
+  onMouseLeave={(e) => {
+    e.currentTarget.style.background = '#1565C0';
+    e.currentTarget.style.transform = 'translateY(0)';
+  }}
+>
+  🖨 Print Invoice
+</button>
+ {order.hasImage && (
+   <button
+     className="work-btn-customer-orders"
+     onClick={() => printPicture(async () => {
+       const r = await getOrderById(order._id);
+       return [r?.data?.order, r?.order, r?.data?.data, r?.data, r].find((o) => o?.image)?.image;
+     })}
+   >
+     🖼 Picture PDF
+   </button>
+ )}
+ <button
+      className="work-btn-customer-orders"
+      onClick={() => navigate(`/print-production-form/${order._id}`)}
+      title="Work Order (no payment)"
+    >
+      📋 Work Order
+    </button>
           </div>
         </div>
 
@@ -721,12 +766,12 @@ const CustomerOrders = () => {
             </div>
           </div>
           
-          {/* Order Status Dropdown — enum: pending | in-progress | completed */}
+          {/* Order status is automatic: material moves it to In Progress, full payment to Completed */}
           <div className="order-status-dropdown">
-            <div 
+            <div
               className="status-selector"
-              onClick={() => setIsStatusDropdownOpen(!isStatusDropdownOpen)}
-              style={{ 
+              style={{
+                cursor: 'default',
                 backgroundColor: currentStatus.color + '20',
                 color: currentStatus.color,
                 borderColor: currentStatus.color + '40'
@@ -734,29 +779,14 @@ const CustomerOrders = () => {
             >
               <span className="status-icon">{currentStatus.icon}</span>
               <span className="status-label">{currentStatus.label}</span>
-              <FiChevronDown className={`dropdown-arrow ${isStatusDropdownOpen ? 'open' : ''}`} />
             </div>
-            
-            {isStatusDropdownOpen && (
-              <div className="status-options">
-                {statusOptions.map((option) => (
-                  <div
-                    key={option.value}
-                    className={`status-option ${order.status === option.value ? 'active' : ''}`}
-                    onClick={() => handleStatusChange(option.value)}
-                    style={{ 
-                      backgroundColor: order.status === option.value ? option.color + '20' : 'transparent',
-                      color: option.color
-                    }}
-                  >
-                    <span className="status-icon">{option.icon}</span>
-                    <span className="status-label">{option.label}</span>
-                    {order.status === option.value && <FiCheckCircle className="check-icon" />}
-                  </div>
-                ))}
-              </div>
-            )}
           </div>
+          {order.status === 'pending' && (
+            <button className="action-btn-customer-orders expense-btn" onClick={handleMaterialReceived} disabled={submitting}>
+              <FiCheckCircle className="btn-icon-customer-orders" />
+              Material Received
+            </button>
+          )}
         </div>
 
         {/* Order Summary Cards */}
@@ -849,59 +879,6 @@ const CustomerOrders = () => {
                 </div>
               </div>
             </>
-          )}
-        </div>
-
-        {/* ORDER ITEMS SECTION — from order.items[] (itemName, quantity, unitPrice, totalPrice, notes) */}
-        <div className="jobs-section-customer-orders">
-          <div className="section-header-customer-orders">
-            <h3>
-              <FiList className="section-icon" /> Order Items
-            </h3>
-            <span className="items-count">{order.items?.length || 0} items</span>
-          </div>
-
-          {!order.items || order.items.length === 0 ? (
-            <div className="no-jobs-customer-orders">
-              <BsBoxSeam className="no-data-icon-customer-orders" />
-              <p>No items found in this order</p>
-            </div>
-          ) : (
-            <div className="jobs-grid-customer-orders">
-              {order.items.map((item, index) => (
-                <div key={index} className="job-card-customer-orders">
-                  <div className="job-card-header-customer-orders">
-                    <div className="job-title-section-customer-orders">
-                      <h4 className="job-bill-customer-orders">{item.itemName}</h4>
-                    </div>
-                  </div>
-
-                  <div className="job-works-preview-customer-orders">
-                    <div className="work-preview-item-customer-orders">
-                      <span className="work-name-customer-orders">Quantity:</span>
-                      <span className="work-qty-customer-orders">{item.quantity}</span>
-                    </div>
-                    <div className="work-preview-item-customer-orders">
-                      <span className="work-name-customer-orders">Unit Price:</span>
-                      <span className="work-rate-customer-orders">{formatCurrency(item.unitPrice)}</span>
-                    </div>
-                    {item.notes && (
-                      <div className="work-preview-item-customer-orders full-width">
-                        <span className="work-name-customer-orders">Notes:</span>
-                        <span className="work-notes-customer-orders">{item.notes}</span>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="job-card-footer-customer-orders">
-                    <div className="job-total-customer-orders">
-                      <span>Total:</span>
-                      <strong>{formatCurrency(item.totalPrice)}</strong>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
           )}
         </div>
 

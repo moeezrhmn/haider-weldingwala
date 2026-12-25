@@ -1,13 +1,13 @@
 import express from 'express';
 import { protect } from '../middleware/auth.js';
 import {
-  createQuotationCustomer,
-  getAllQuotationCustomers,
-  getQuotationCustomerById,
-  updateQuotationCustomer,
-  deleteQuotationCustomer,
-  searchQuotationCustomers,
-  getQuotationCustomerByPhone  // ✅ YEH FUNCTION ADD KARNA HOGA
+  createquotationcustomer,
+  getAllquotationcustomers,
+  getquotationcustomerById,
+  updatequotationcustomer,
+  deletequotationcustomer,
+  searchquotationcustomers,
+  getquotationcustomerByPhone  // ✅ YEH FUNCTION ADD KARNA HOGA
 } from '../controllers/quotationCustomer.js';
 
 const router = express.Router();
@@ -16,18 +16,18 @@ const router = express.Router();
 router.use(protect);
 
 // Special routes (must come before /:id)
-router.get('/search', searchQuotationCustomers);
-router.get('/phone/:phone', getQuotationCustomerByPhone);  // ✅ YEH ROUTE ADD KARO
+router.get('/search', searchquotationcustomers);
+router.get('/phone/:phone', getquotationcustomerByPhone);  // ✅ YEH ROUTE ADD KARO
 
 // Main routes
 router.route('/')
-  .post(createQuotationCustomer)
-  .get(getAllQuotationCustomers);
+  .post(createquotationcustomer)
+  .get(getAllquotationcustomers);
 
 // Single customer routes
 router.route('/:id')
-  .get(getQuotationCustomerById)
-  .put(updateQuotationCustomer)
-  .delete(deleteQuotationCustomer);
+  .get(getquotationcustomerById)
+  .put(updatequotationcustomer)
+  .delete(deletequotationcustomer);
 
 export default router;

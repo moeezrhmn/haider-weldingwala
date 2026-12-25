@@ -168,7 +168,7 @@ export default function AdminLogin() {
         <div className="login-footer">
           <p className="register-link">
             Don't have an account?{' '}
-            <Link to="/Admin-Signup-Page" className="register-link-text">
+            <Link to="/admin-signup-page" className="register-link-text">
               Signup
             </Link>
           </p>

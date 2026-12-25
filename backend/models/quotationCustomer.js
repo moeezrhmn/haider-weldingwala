@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 
-const quotationCustomerSchema = new mongoose.Schema({
+const quotationcustomerSchema = new mongoose.Schema({
   name: {
     type: String,
     required: [true, "Customer name is required"],
@@ -38,5 +38,5 @@ const quotationCustomerSchema = new mongoose.Schema({
   timestamps: true
 });
 
-const QuotationCustomer = mongoose.model('QuotationCustomer', quotationCustomerSchema);
-export default QuotationCustomer;
+const quotationcustomer = mongoose.model('quotationcustomer', quotationcustomerSchema);
+export default quotationcustomer;

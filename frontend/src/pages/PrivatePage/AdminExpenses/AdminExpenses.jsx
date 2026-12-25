@@ -4,7 +4,7 @@ import {
   FiPackage, FiSearch, FiFilter, FiCalendar,
   FiRefreshCw, FiX, FiDollarSign, FiPlus,
   FiEdit2, FiTrash2, FiSave, FiChevronRight,
-  FiClock, FiUser
+  FiClock, FiUser, FiPrinter
 } from 'react-icons/fi';
 import {
   BsCurrencyRupee, BsWallet2, BsBoxSeam,
@@ -21,6 +21,7 @@ import {
   updateExpense,
   deleteExpense 
 } from '../../../api/adminexpenseApi';
+import { printReceipt, money, fmtDate } from '../../../utils/printReceipt';
 import './AdminExpenses.css';
 
 const AdminExpenses = () => {
@@ -32,6 +33,8 @@ const AdminExpenses = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [sortBy, setSortBy] = useState('newest');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   
   // Modal states
@@ -52,11 +55,13 @@ const AdminExpenses = () => {
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [expenseToDelete, setExpenseToDelete] = useState(null);
 
-  // Expense categories
-  const expenseCategories = [
-    'rent', 'utilities', 'salaries', 'marketing', 
-    'supplies', 'transport', 'maintenance', 'other'
-  ];
+  // Built-in types plus every type the user has already used
+  const expenseCategories = [...new Set([
+    'rent', 'utilities', 'salaries', 'marketing',
+    'supplies', 'transport', 'maintenance', 'other',
+    ...expenses.map(e => e.category).filter(Boolean)
+  ])];
+  const [newType, setNewType] = useState(false);
 
   // Payment methods
   const paymentMethods = ['cash', 'bank_transfer', 'cheque', 'online'];
@@ -75,7 +80,7 @@ const AdminExpenses = () => {
 
   useEffect(() => {
     filterAndSortExpenses();
-  }, [expenses, searchTerm, categoryFilter, sortBy]);
+  }, [expenses, searchTerm, categoryFilter, sortBy, fromDate, toDate]);
 
   const fetchExpenses = async () => {
     try {
@@ -121,6 +126,14 @@ const AdminExpenses = () => {
       filtered = filtered.filter(expense => expense.category === categoryFilter);
     }
 
+    // Apply date range (both ends included), comparing local calendar dates
+    if (fromDate || toDate) {
+      filtered = filtered.filter(expense => {
+        const d = new Date(expense.date || expense.createdAt).toLocaleDateString('en-CA');
+        return (!fromDate || d >= fromDate) && (!toDate || d <= toDate);
+      });
+    }
+
     // Apply sorting
     filtered.sort((a, b) => {
       switch (sortBy) {
@@ -140,6 +153,27 @@ const AdminExpenses = () => {
     setFilteredExpenses(filtered);
   };
 
+  const shownTotal = filteredExpenses.reduce((sum, e) => sum + (e.amount || 0), 0);
+
+  // Prints exactly what the table is showing
+  const printExpenses = () => {
+    printReceipt({
+      title: 'EXPENSE REPORT',
+      subtitle: categoryFilter === 'all' ? 'All categories' : categoryFilter,
+      rows: [
+        ['Period', fromDate || toDate ? `${fromDate ? fmtDate(fromDate) : 'Start'} to ${toDate ? fmtDate(toDate) : 'Today'}` : 'All dates'],
+        ['Entries', filteredExpenses.length],
+      ],
+      totalLabel: 'Total expense',
+      totalValue: money(shownTotal),
+      table: {
+        head: ['Date', 'Description', 'Category', 'Amount'],
+        rows: filteredExpenses.map(e => [fmtDate(e.date || e.createdAt), e.description, e.category, money(e.amount)]),
+      },
+      sign: false,
+    });
+  };
+
   const handleRefresh = () => {
     setRefreshing(true);
     fetchExpenses();
@@ -151,6 +185,7 @@ const AdminExpenses = () => {
 
   // Modal handlers
   const openAddExpenseModal = () => {
+    setNewType(false);
     setEditingExpense(null);
     setExpenseForm({
       amount: '',
@@ -164,6 +199,7 @@ const AdminExpenses = () => {
   };
 
   const openEditExpenseModal = (expense) => {
+    setNewType(false);
     setEditingExpense(expense);
     setExpenseForm({
       amount: expense.amount,
@@ -243,7 +279,7 @@ const AdminExpenses = () => {
     try {
       const expenseData = {
         amount: parseFloat(expenseForm.amount),
-        category: expenseForm.category,
+        category: expenseForm.category.trim(),
         description: expenseForm.description.trim(),
         date: expenseForm.date,
         paymentMethod: expenseForm.paymentMethod,
@@ -375,6 +411,9 @@ const AdminExpenses = () => {
               <FiRefreshCw className={refreshing ? 'admin-expenses-spinning' : ''} />
               Refresh
             </button>
+            <button className="admin-expenses-refresh-btn" onClick={printExpenses}>
+              <FiPrinter /> Print
+            </button>
             <button 
               className="admin-expenses-add-btn" 
               onClick={openAddExpenseModal}
@@ -458,6 +497,8 @@ const AdminExpenses = () => {
           </div>
 
           <div className="admin-expenses-filter-wrapper">
+            <input type="date" aria-label="From date" title="From date" value={fromDate} max={toDate || undefined} onChange={(e) => setFromDate(e.target.value)} className="admin-expenses-filter-select" />
+            <input type="date" aria-label="To date" title="To date" value={toDate} min={fromDate || undefined} onChange={(e) => setToDate(e.target.value)} className="admin-expenses-filter-select" />
             <select 
               value={categoryFilter} 
               onChange={(e) => setCategoryFilter(e.target.value)}
@@ -487,7 +528,12 @@ const AdminExpenses = () => {
 
         {/* Results Info */}
         <div className="admin-expenses-results-info">
-          <span>Showing {filteredExpenses.length} of {expenses.length} expenses</span>
+          <span>Showing {filteredExpenses.length} of {expenses.length} expenses · Total: {formatCurrency(shownTotal)}</span>
+          {(fromDate || toDate) && (
+            <button type="button" className="admin-expenses-refresh-btn" onClick={() => { setFromDate(''); setToDate(''); }}>
+              <FiX /> Clear dates
+            </button>
+          )}
         </div>
 
         {/* Expenses Table */}
@@ -603,10 +649,12 @@ const AdminExpenses = () => {
                 <div className="admin-expenses-form-group">
                   <label className="admin-expenses-form-label">Category</label>
                   <select
-                    name="category"
-                    value={expenseForm.category}
-                    onChange={handleExpenseChange}
-                    required
+                    value={newType ? '__new' : expenseForm.category}
+                    onChange={(e) => {
+                      const isNew = e.target.value === '__new';
+                      setNewType(isNew);
+                      setExpenseForm(f => ({ ...f, category: isNew ? '' : e.target.value }));
+                    }}
                     className="admin-expenses-form-select"
                   >
                     {expenseCategories.map(cat => (
@@ -614,7 +662,20 @@ const AdminExpenses = () => {
                         {cat.charAt(0).toUpperCase() + cat.slice(1)}
                       </option>
                     ))}
+                    <option value="__new">+ New type…</option>
                   </select>
+                  {newType && (
+                    <input
+                      autoFocus
+                      className="admin-expenses-form-select"
+                      style={{ marginTop: 8 }}
+                      placeholder="Type name, e.g. electricity"
+                      maxLength={50}
+                      required
+                      value={expenseForm.category}
+                      onChange={(e) => setExpenseForm(f => ({ ...f, category: e.target.value }))}
+                    />
+                  )}
                 </div>
 
                 <div className="admin-expenses-form-group">

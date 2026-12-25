@@ -2,12 +2,12 @@
 import express from "express";
 import Permission from "../models/Permission.js";
 import Role from "../models/Role.js";
-import { protect } from "../middleware/auth.js";
+import { protect, adminOnly, adminOrSelf } from "../middleware/auth.js";
 
 const router = express.Router();
 
 // Get all permissions for a role (with array)
-router.get("/role/:roleId", protect, async (req, res) => {
+router.get("/role/:roleId", protect, adminOrSelf("roleId"), async (req, res) => {
   try {
     const roleId = req.params.roleId;
     
@@ -46,7 +46,7 @@ router.get("/role/:roleId", protect, async (req, res) => {
 });
 
 // ✅ FIXED: Toggle permission - Updates BOTH places
-router.post("/toggle", protect, async (req, res) => {
+router.post("/toggle", protect, adminOnly, async (req, res) => {
   try {
     const { roleId, pageId, pageName } = req.body;
 
@@ -136,7 +136,7 @@ router.post("/toggle", protect, async (req, res) => {
 });
 
 // ✅ FIXED: Bulk set permissions
-router.post("/bulk", protect, async (req, res) => {
+router.post("/bulk", protect, adminOnly, async (req, res) => {
   try {
     const { roleId, pageIds } = req.body;
 
@@ -190,7 +190,7 @@ router.post("/bulk", protect, async (req, res) => {
 });
 
 // ✅ Get role's permissions array only
-router.get("/array/:roleId", protect, async (req, res) => {
+router.get("/array/:roleId", protect, adminOrSelf("roleId"), async (req, res) => {
   try {
     const role = await Role.findById(req.params.roleId).select('name email role permissions');
     

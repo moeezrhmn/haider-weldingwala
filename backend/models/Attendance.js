@@ -23,6 +23,12 @@ const attendanceSchema = new mongoose.Schema({
     type: Number,
     required: true
   },
+  // 'biometric' records may be recalculated by machine sync; manual ones never are
+  source: {
+    type: String,
+    enum: ['manual', 'biometric'],
+    default: 'manual'
+  },
 }, {
   timestamps: true
 });

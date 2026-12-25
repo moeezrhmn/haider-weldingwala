@@ -119,7 +119,7 @@ const AdminSignup = () => {
       showMessage("success", res.data.message || "Registration successful! Redirecting to dashboard...");
       
       // Store token and user data
-      localStorage.setItem("adminToken", res.data.token);
+      localStorage.setItem("token", res.data.token);
       localStorage.setItem("user", JSON.stringify(res.data.user));
       
       setTimeout(() => {

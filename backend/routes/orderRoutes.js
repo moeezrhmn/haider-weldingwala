@@ -8,10 +8,12 @@ import {
   updateOrder,
   deleteOrder,
   createOrderFromQuotation,
-  updateOrderStatus,
+  markMaterialReceived,
   addPayment,
   getOrderStats,
-  getOrdersByPaymentStatus
+  getOrdersByPaymentStatus,
+  assignLabor,
+  getOrdersByLabor
 } from "../controllers/orderController.js";
 import { protect } from "../middleware/auth.js";
 
@@ -23,9 +25,11 @@ router.get("/", protect, getAllOrders);
 router.get("/stats", protect, getOrderStats);
 router.get("/payment-status/:status", protect, getOrdersByPaymentStatus);
 router.get("/customer/:customerId", protect, getOrdersByCustomer);
+router.get("/assigned/:laborId", protect, getOrdersByLabor);
 router.get("/:id", protect, getOrderById);
+router.patch("/:id/assign", protect, assignLabor);
 router.put("/:id", protect, updateOrder);
-router.patch("/:id/status", protect, updateOrderStatus);
+router.patch("/:id/material-received", protect, markMaterialReceived);
 router.post("/:id/payments", protect, addPayment);
 router.delete("/:id", protect, deleteOrder);
 

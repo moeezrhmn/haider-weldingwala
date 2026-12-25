@@ -1,186 +1,259 @@
 import express from 'express';
+import { protect } from '../middleware/auth.js';
 import Labor from '../models/Labor.js';
 import Attendance from '../models/Attendance.js';
 import WorkerPayment from '../models/workerPayment.js';
 
 const router = express.Router();
 
+// All routes require authentication
+router.use(protect);
+
 // ==================== Utility Functions ====================
 
-// Calculate remaining balance for a worker in a specific month
-// ✅ FIXED: Half Day کو 0.5 day کے طور پر گنیں
-const calculateRemainingBalance = async (laborId, month, year) => {
-  try {
-    // Get labor details
-    const labor = await Labor.findById(laborId);
-    if (!labor) {
-      throw new Error('Worker not found');
-    }
-    
-    // Get Present days
-    const presentRecords = await Attendance.find({
-      laborId: laborId,
-      month: parseInt(month),
-      year: parseInt(year),
-      status: 'Present'
-    });
-    
-    // Get Half Day records
-    const halfDayRecords = await Attendance.find({
-      laborId: laborId,
-      month: parseInt(month),
-      year: parseInt(year),
-      status: 'Half Day'
-    });
-    
-    const presentDays = presentRecords.length;
-    const halfDays = halfDayRecords.length;
-    
-    // ✅ Half Day counts as 0.5 day
-    const totalEffectiveDays = presentDays + (halfDays * 0.5);
-    const totalEarnings = totalEffectiveDays * labor.perDayRate;
-    
-    // Get all payments for this month
-    const payments = await WorkerPayment.find({
-      laborId: laborId,
-      month: parseInt(month),
-      year: parseInt(year)
-    });
-    
-    const totalPaid = payments.reduce((sum, p) => sum + p.amount, 0);
-    const remainingAmount = totalEarnings - totalPaid;
-    
-    return {
-      presentDays,
-      halfDays,
-      totalEffectiveDays,
-      totalEarnings,
-      totalPaid,
-      remainingAmount,
-      laborName: labor.name,
-      perDayRate: labor.perDayRate
-    };
-  } catch (error) {
-    throw error;
-  }
+// Pay per working day. "Per Day" workers use their rate; "Monthly" workers get
+// monthly salary / 26 (the same value stored as dailyWage when the worker is added).
+const dailyRateOf = (labor) => {
+  if (Number(labor.perDayRate) > 0) return Number(labor.perDayRate);
+  if (Number(labor.dailyWage) > 0) return Number(labor.dailyWage);
+  if (Number(labor.monthlySalary) > 0) return Number(labor.monthlySalary) / 26;
+  return 0;
 };
 
-// Get complete summary for a worker (all months)
-// ✅ FIXED: Half Day کو بھی شامل کریں
-const getWorkerSummary = async (laborId) => {
-  try {
-    const labor = await Labor.findById(laborId);
-    if (!labor) {
-      throw new Error('Worker not found');
-    }
-    
-    // Get all payments
-    const payments = await WorkerPayment.find({ laborId }).sort({ date: -1 });
-    
-    // Get all attendance (Present and Half Day)
-    const presentRecords = await Attendance.find({ 
-      laborId, 
-      status: 'Present' 
-    });
-    
-    const halfDayRecords = await Attendance.find({ 
-      laborId, 
-      status: 'Half Day' 
-    });
-    
-    // Calculate totals with Half Day as 0.5
-    const totalPresentDays = presentRecords.length;
-    const totalHalfDays = halfDayRecords.length;
-    const totalEffectiveDays = totalPresentDays + (totalHalfDays * 0.5);
-    
-    const totalPaid = payments.reduce((sum, p) => sum + p.amount, 0);
-    const totalEarnings = totalEffectiveDays * labor.perDayRate;
-    
-    // Group by month/year
-    const monthlyStats = {};
-    
-    // Process Present attendance by month
-    presentRecords.forEach(record => {
-      const key = `${record.month}-${record.year}`;
-      if (!monthlyStats[key]) {
-        monthlyStats[key] = {
-          month: record.month,
-          year: record.year,
-          monthName: new Date(record.year, record.month - 1).toLocaleString('default', { month: 'long' }),
-          presentDays: 0,
-          halfDays: 0,
-          effectiveDays: 0,
-          earnings: 0,
-          paid: 0
-        };
-      }
-      monthlyStats[key].presentDays += 1;
-      monthlyStats[key].effectiveDays += 1;
-      monthlyStats[key].earnings += labor.perDayRate;
-    });
-    
-    // Process Half Day attendance by month
-    halfDayRecords.forEach(record => {
-      const key = `${record.month}-${record.year}`;
-      if (!monthlyStats[key]) {
-        monthlyStats[key] = {
-          month: record.month,
-          year: record.year,
-          monthName: new Date(record.year, record.month - 1).toLocaleString('default', { month: 'long' }),
-          presentDays: 0,
-          halfDays: 0,
-          effectiveDays: 0,
-          earnings: 0,
-          paid: 0
-        };
-      }
-      monthlyStats[key].halfDays += 1;
-      monthlyStats[key].effectiveDays += 0.5;
-      monthlyStats[key].earnings += labor.perDayRate * 0.5;
-    });
-    
-    // Process payments by month
-    payments.forEach(payment => {
-      const key = `${payment.month}-${payment.year}`;
-      if (monthlyStats[key]) {
-        monthlyStats[key].paid += payment.amount;
-      }
-    });
-    
-    // Calculate remaining for each month
-    Object.keys(monthlyStats).forEach(key => {
-      monthlyStats[key].remaining = monthlyStats[key].earnings - monthlyStats[key].paid;
-      monthlyStats[key].paymentPercentage = monthlyStats[key].earnings > 0 
-        ? (monthlyStats[key].paid / monthlyStats[key].earnings * 100).toFixed(2)
-        : 0;
-    });
-    
-    return {
-      labor: {
-        id: labor._id,
-        name: labor.name,
-        perDayRate: labor.perDayRate
-      },
-      overall: {
-        totalPresentDays,
-        totalHalfDays,
-        totalEffectiveDays: totalEffectiveDays.toFixed(1),
-        totalEarnings,
-        totalPaid,
-        totalRemaining: totalEarnings - totalPaid,
-        paymentPercentage: totalEarnings > 0 ? ((totalPaid / totalEarnings) * 100).toFixed(2) : 0
-      },
-      monthlyStats: Object.values(monthlyStats).sort((a, b) => {
-        if (a.year !== b.year) return b.year - a.year;
-        return b.month - a.month;
-      })
-    };
-  } catch (error) {
-    throw error;
+// How much of a day each attendance status is worth
+const dayValue = (status) => {
+  if (status === 'Present' || status === 'Overtime') return 1;
+  if (status === 'Half Day') return 0.5;
+  return 0; // Absent, Leave
+};
+
+// Earnings for one month of attendance records.
+//  - Friday is the weekly day off. Monthly salary already covers it.
+//  - A Friday that is worked is paid as an EXTRA day on top of the salary.
+//  - Other days are capped at the monthly salary (so a 27-working-day month can't pay more than the salary).
+//  - "Per Day" workers are simply paid for every day they worked.
+// Keep this in sync with the same calculation in WorkerDetailsPage.jsx.
+const computeEarnings = (labor, records) => {
+  const rate = dailyRateOf(labor);
+  let presentDays = 0, overtimeDays = 0, halfDays = 0;
+  let regularDays = 0, fridayDays = 0;
+
+  for (const r of records) {
+    const v = dayValue(r.status);
+    if (!v) continue;
+    if (r.status === 'Present') presentDays += 1;
+    else if (r.status === 'Overtime') overtimeDays += 1;
+    else if (r.status === 'Half Day') halfDays += 1;
+
+    if (new Date(r.date).getDay() === 5) fridayDays += v; // 5 = Friday
+    else regularDays += v;
   }
+
+  let regularPay = regularDays * rate;
+  if (labor.paymentType === 'Monthly' && Number(labor.monthlySalary) > 0) {
+    regularPay = Math.min(regularPay, Number(labor.monthlySalary));
+  }
+  const fridayPay = fridayDays * rate;
+
+  return {
+    presentDays,
+    overtimeDays,
+    halfDays,
+    fridayDays,
+    totalEffectiveDays: regularDays + fridayDays,
+    fridayPay: Math.round(fridayPay),
+    totalEarnings: Math.round(regularPay + fridayPay),
+    rate
+  };
+};
+
+// Calculate remaining balance for a worker in a specific month
+const calculateRemainingBalance = async (laborId, month, year) => {
+  const labor = await Labor.findById(laborId);
+  if (!labor) {
+    throw new Error('Worker not found');
+  }
+
+  const records = await Attendance.find({
+    laborId,
+    month: parseInt(month),
+    year: parseInt(year)
+  });
+  const e = computeEarnings(labor, records);
+
+  const payments = await WorkerPayment.find({
+    laborId,
+    month: parseInt(month),
+    year: parseInt(year)
+  });
+  const totalPaid = payments.reduce((sum, p) => sum + p.amount, 0);
+
+  return {
+    presentDays: e.presentDays + e.overtimeDays,
+    overtimeDays: e.overtimeDays,
+    halfDays: e.halfDays,
+    fridayDays: e.fridayDays,
+    fridayPay: e.fridayPay,
+    totalEffectiveDays: e.totalEffectiveDays,
+    totalEarnings: e.totalEarnings,
+    totalPaid,
+    remainingAmount: e.totalEarnings - totalPaid,
+    laborName: labor.name,
+    perDayRate: dailyRateOf(labor)
+  };
+};
+
+// Complete summary for a worker (all months)
+const getWorkerSummary = async (laborId) => {
+  const labor = await Labor.findById(laborId);
+  if (!labor) {
+    throw new Error('Worker not found');
+  }
+
+  const payments = await WorkerPayment.find({ laborId }).sort({ date: -1 });
+  const records = await Attendance.find({ laborId });
+
+  // Group attendance by month; each month is calculated on its own
+  const byMonth = new Map();
+  for (const r of records) {
+    const key = `${r.month}-${r.year}`;
+    if (!byMonth.has(key)) byMonth.set(key, { month: r.month, year: r.year, records: [] });
+    byMonth.get(key).records.push(r);
+  }
+
+  const monthlyStats = {};
+  for (const [key, g] of byMonth) {
+    const e = computeEarnings(labor, g.records);
+    monthlyStats[key] = {
+      month: g.month,
+      year: g.year,
+      monthName: new Date(g.year, g.month - 1).toLocaleString('default', { month: 'long' }),
+      presentDays: e.presentDays + e.overtimeDays,
+      halfDays: e.halfDays,
+      fridayDays: e.fridayDays,
+      effectiveDays: e.totalEffectiveDays,
+      earnings: e.totalEarnings,
+      paid: 0
+    };
+  }
+
+  payments.forEach((payment) => {
+    const key = `${payment.month}-${payment.year}`;
+    if (monthlyStats[key]) monthlyStats[key].paid += payment.amount;
+  });
+
+  Object.values(monthlyStats).forEach((m) => {
+    m.remaining = m.earnings - m.paid;
+    m.paymentPercentage = m.earnings > 0 ? (m.paid / m.earnings * 100).toFixed(2) : 0;
+  });
+
+  const months = Object.values(monthlyStats);
+  const totalEarnings = months.reduce((s, m) => s + m.earnings, 0);
+  const totalEffectiveDays = months.reduce((s, m) => s + m.effectiveDays, 0);
+  const totalPaid = payments.reduce((sum, p) => sum + p.amount, 0);
+
+  return {
+    labor: {
+      id: labor._id,
+      name: labor.name,
+      perDayRate: dailyRateOf(labor)
+    },
+    overall: {
+      totalPresentDays: months.reduce((s, m) => s + m.presentDays, 0),
+      totalHalfDays: months.reduce((s, m) => s + m.halfDays, 0),
+      totalEffectiveDays: totalEffectiveDays.toFixed(1),
+      totalEarnings,
+      totalPaid,
+      totalRemaining: totalEarnings - totalPaid,
+      paymentPercentage: totalEarnings > 0 ? ((totalPaid / totalEarnings) * 100).toFixed(2) : 0
+    },
+    monthlyStats: months.sort((a, b) => (a.year !== b.year ? b.year - a.year : b.month - a.month))
+  };
 };
 
 // ==================== Payment Routes ====================
+
+// Salary sheet: every active worker's salary for one month, calculated from attendance.
+// GET /api/worker-payment/salary-sheet?month=11&year=2026
+// (must stay above the '/:paymentId' route or "salary-sheet" would be read as an id)
+router.get('/salary-sheet', async (req, res) => {
+  try {
+    const now = new Date();
+    const month = parseInt(req.query.month) || now.getMonth() + 1;
+    const year = parseInt(req.query.year) || now.getFullYear();
+
+    if (month < 1 || month > 12 || year < 2000 || year > 2100) {
+      return res.status(400).json({ success: false, message: 'Invalid month or year' });
+    }
+
+    const [workers, attendance, payments] = await Promise.all([
+      Labor.find({ employmentStatus: 'Active' }).sort({ name: 1 }),
+      Attendance.find({ month, year }),
+      WorkerPayment.find({ month, year })
+    ]);
+
+    const attByLabor = new Map();
+    for (const a of attendance) {
+      const k = String(a.laborId);
+      if (!attByLabor.has(k)) attByLabor.set(k, []);
+      attByLabor.get(k).push(a);
+    }
+    const paidByLabor = new Map();
+    for (const p of payments) {
+      const k = String(p.laborId);
+      paidByLabor.set(k, (paidByLabor.get(k) || 0) + p.amount);
+    }
+
+    const rows = workers.map((w) => {
+      const records = attByLabor.get(String(w._id)) || [];
+      const e = computeEarnings(w, records);
+      const paid = paidByLabor.get(String(w._id)) || 0;
+      return {
+        laborId: w._id,
+        name: w.name,
+        fatherName: w.fatherName,
+        designation: w.designation,
+        paymentType: w.paymentType,
+        monthlySalary: w.monthlySalary || 0,
+        dailyRate: Math.round(e.rate),
+        presentDays: e.presentDays,
+        overtimeDays: e.overtimeDays,
+        halfDays: e.halfDays,
+        absentDays: records.filter((r) => r.status === 'Absent').length,
+        leaveDays: records.filter((r) => r.status === 'Leave').length,
+        fridayDays: e.fridayDays,
+        fridayPay: e.fridayPay,
+        effectiveDays: e.totalEffectiveDays,
+        earned: e.totalEarnings,
+        paid,
+        remaining: e.totalEarnings - paid
+      };
+    });
+
+    const totals = rows.reduce(
+      (t, r) => ({
+        earned: t.earned + r.earned,
+        paid: t.paid + r.paid,
+        remaining: t.remaining + r.remaining,
+        fridayPay: t.fridayPay + r.fridayPay
+      }),
+      { earned: 0, paid: 0, remaining: 0, fridayPay: 0 }
+    );
+
+    res.json({
+      success: true,
+      month,
+      year,
+      monthName: new Date(year, month - 1).toLocaleString('default', { month: 'long' }),
+      count: rows.length,
+      rows,
+      totals
+    });
+  } catch (error) {
+    console.error('Error building salary sheet:', error);
+    res.status(500).json({ success: false, message: 'Failed to build salary sheet', error: error.message });
+  }
+});
 
 // Route 1: Add Payment
 router.post('/add', async (req, res) => {

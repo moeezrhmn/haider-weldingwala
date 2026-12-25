@@ -109,7 +109,7 @@ export const PAGES = [
   { 
     id: 'attendance', 
     name: 'Attendance', 
-    path: '/Attendance-Page',
+    path: '/attendance-page',
     category: 'attendance'
   },
   { 
@@ -123,7 +123,7 @@ export const PAGES = [
   { 
     id: 'quotation-customer', 
     name: 'Quotation Customer', 
-    path: '/QuotationCustomer',
+    path: '/quotationcustomer',
     category: 'quotations'
   },
   { 
@@ -143,7 +143,7 @@ export const PAGES = [
   { 
     id: 'admin-material', 
     name: 'Admin Material', 
-    path: '/Admin-Material',
+    path: '/admin-material',
     category: 'material'
   },
   

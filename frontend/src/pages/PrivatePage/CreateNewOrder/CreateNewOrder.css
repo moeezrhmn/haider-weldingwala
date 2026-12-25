@@ -167,7 +167,7 @@
 }
 
 /* ============================================ */
-/* Add Work Form */
+/* Add Work Order */
 /* ============================================ */
 .add-work-form-create-order {
   display: grid;
@@ -1012,3 +1012,19 @@
     padding: 0.875rem 1rem;
   }
 }
+/* ---------- Picture picker ---------- */
+.order-pic { margin-top: 18px; }
+.order-pic-title { display: block; font-weight: 600; margin-bottom: 8px; }
+.order-pic input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.order-pic-drop { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 34px 20px; text-align: center; cursor: pointer; border: 2px dashed var(--border-color); border-radius: 16px; background: var(--bg-color); transition: border-color .2s, background .2s, transform .2s; }
+.order-pic-drop:hover, .order-pic-drop:focus-within, .order-pic-drop.drag { border-color: var(--primary-color); background: rgba(59,130,246,0.08); }
+.order-pic-drop.drag { transform: scale(1.01); }
+.order-pic-drop small { color: var(--text-muted); }
+.order-pic-icon { width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center; font-size: 1.8rem; color: #fff; background: var(--primary-gradient); box-shadow: 0 8px 20px rgba(0,0,0,0.18); }
+.order-pic-preview { border: 1px solid var(--border-color); border-radius: 16px; overflow: hidden; background: var(--bg-color); box-shadow: 0 8px 22px rgba(0,0,0,0.12); }
+.order-pic-preview img { display: block; width: 100%; height: auto; }
+.order-pic-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; padding: 12px; border-top: 1px solid var(--border-color); }
+.order-pic-btn { display: inline-flex; align-items: center; gap: 7px; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--border-color); background: transparent; color: var(--text-primary); font-weight: 600; font-size: 0.85rem; cursor: pointer; }
+.order-pic-btn:hover, .order-pic-btn:focus-within { border-color: var(--primary-color); }
+.order-pic-btn.danger { color: #ef4444; }
+.order-pic-btn.danger:hover { border-color: #ef4444; }

@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import laborService from '../../../api/laborService';
+import biometricService from '../../../api/biometricService';
 import attendanceService from '../../../api/attendanceService';
 import Sidebar from '../../../components/Sidebar/Sidebar';
 import './AttendancePage.css';
@@ -96,6 +97,7 @@ const AttendancePage = () => {
         initialData[a.laborId._id] = {
           status: a.status,
           attendanceId: a._id,
+          source: a.source || 'manual',
           isSaved: true,
           isEditing: false
         };
@@ -104,6 +106,49 @@ const AttendancePage = () => {
 
     setAttendanceData(initialData);
     setAttendance(existingAttendance);
+  };
+
+  // Keep a live copy so the auto-refresh timer can check for unsaved edits
+  const attendanceDataRef = useRef({});
+  useEffect(() => {
+    attendanceDataRef.current = attendanceData;
+  }, [attendanceData]);
+
+  // Auto-refresh today's attendance every 60s (picks up biometric punches),
+  // but never while someone is editing or has unsaved choices
+  useEffect(() => {
+    if (!isToday(selectedDate) || labor.length === 0) return undefined;
+    const timer = setInterval(async () => {
+      const busy = Object.values(attendanceDataRef.current).some(
+        (a) => a.isEditing || (a.status && !a.isSaved)
+      );
+      if (busy) return;
+      try {
+        const response = await attendanceService.getAttendanceByDate(selectedDate);
+        initializeAttendanceData(labor, response.attendance || []);
+      } catch {
+        /* keep current data on a failed refresh */
+      }
+    }, 60000);
+    return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedDate, labor]);
+
+  // Pull punches from the biometric machine now, then reload the list
+  const [machineSyncing, setMachineSyncing] = useState(false);
+  const handleMachineSync = async () => {
+    setMachineSyncing(true);
+    setError('');
+    try {
+      const res = await biometricService.syncNow();
+      const r = res.result;
+      setSuccess(`Machine synced: ${r.newPunches} new punches, ${r.created} attendance marked`);
+      await fetchAttendanceForDate(selectedDate);
+    } catch (e) {
+      setError(e.message || 'Could not sync with the biometric machine');
+    } finally {
+      setMachineSyncing(false);
+    }
   };
 
   // Fetch attendance for selected date
@@ -370,6 +415,15 @@ const AttendancePage = () => {
             <p>Mark daily attendance for workers</p>
           </div>
           <div className="header-right">
+            <button
+              type="button"
+              className="machine-sync-btn"
+              onClick={handleMachineSync}
+              disabled={machineSyncing}
+              title="Pull the latest punches from the biometric machine"
+            >
+              {machineSyncing ? 'Syncing…' : '🖐 Sync machine'}
+            </button>
             <div className="date-display">
               <FaRegCalendarAlt />
               <span>{formatDate(selectedDate)}</span>
@@ -558,11 +612,14 @@ const AttendancePage = () => {
                           </td>
                           <td>
                             <span className="rate-badge">
-                              Rs. {l.perDayRate?.toLocaleString()}
+                              {l.paymentType === 'Monthly' ? `Rs. ${Number(l.monthlySalary || 0).toLocaleString()} / month` : `Rs. ${Number(l.perDayRate || 0).toLocaleString()} / day`}
                             </span>
                           </td>
                           <td>
                             <div className="attendance-actions">
+                              {laborAttendance.source === 'biometric' && (
+                                <span className="biometric-badge" title="Marked by the biometric machine">🖐 Biometric</span>
+                              )}
                               <select
                                 className={`status-select ${getStatusBadgeClass(laborAttendance.status)}`}
                                 value={laborAttendance.status || ''}
@@ -652,7 +709,7 @@ const AttendancePage = () => {
                       <div className="card-body">
                         <div className="info-row">
                           <span>Rate:</span>
-                          <span className="rate">Rs. {l.perDayRate?.toLocaleString()}</span>
+                          <span className="rate">{l.paymentType === 'Monthly' ? `Rs. ${Number(l.monthlySalary || 0).toLocaleString()} / month` : `Rs. ${Number(l.perDayRate || 0).toLocaleString()} / day`}</span>
                         </div>
                         <div className="info-row">
                           <span>Status:</span>

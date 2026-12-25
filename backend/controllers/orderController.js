@@ -1,10 +1,21 @@
 // backend/controllers/orderController.js
 import Order from "../models/Order.js";
+import { syncOrderStatus } from "../utils/orderStatus.js";
 import Customer from "../models/Customer.js";
-import QuotationCustomer from "../models/quotationCustomer.js";
+import quotationcustomer from "../models/quotationCustomer.js";
 import Admin from "../models/Admin.js";
 import Quotation from "../models/quotation.js";
 import { sendDueDateReminder } from "../utils/emailService.js";
+
+// Order numbers count up: 1, 2, 3 ... (old "ORD-..." numbers are ignored)
+const nextBillNumber = async () => {
+  const last = await Order.findOne({ billNumber: /^\d+$/ })
+    .sort({ billNumber: -1 })
+    .collation({ locale: "en", numericOrdering: true })
+    .select("billNumber")
+    .lean();
+  return String(last ? Number(last.billNumber) + 1 : 1);
+};
 
 // Helper function to find or create customer from quotation data
 const findOrCreateCustomerFromQuotation = async (quotation) => {
@@ -83,9 +94,7 @@ export const createOrderFromQuotation = async (req, res) => {
     }
     
     // Generate bill number
-    const timestamp = Date.now();
-    const random = Math.floor(Math.random() * 1000);
-    const billNumber = `ORD-${timestamp.toString().slice(-8)}-${random}`;
+    const billNumber = await nextBillNumber();
     
     // Calculate amounts
     const finalTotalAmount = finalTotal || quotation.grandTotal;
@@ -165,7 +174,7 @@ export const createOrderFromQuotation = async (req, res) => {
       billNumber: billNumber,
       date: new Date(),
       dueDate: dueDate || null,
-      status: status || 'pending',
+      status: 'pending', // New Order
       notes: notes || `Order created from quotation: ${quotation.quotationNumber || quotation._id}`,
       quotationId: quotation._id
     });
@@ -186,16 +195,16 @@ export const createOrderFromQuotation = async (req, res) => {
       { $push: { orders: order._id } }
     );
     
-    // Update QuotationCustomer stats if exists
+    // Update quotationcustomer stats if exists
     if (quotation.customer) {
-      await QuotationCustomer.findByIdAndUpdate(
+      await quotationcustomer.findByIdAndUpdate(
         quotation.customer,
         { 
           $inc: { totalQuotations: 1 }, 
           lastQuotationDate: new Date() 
         }
       );
-      console.log("✅ QuotationCustomer stats updated");
+      console.log("✅ quotationcustomer stats updated");
     }
     
     // Populate customer details
@@ -249,6 +258,10 @@ export const createOrder = async (req, res) => {
       });
     }
 
+    if (!(Number(req.body.advancePayment) > 0)) {
+      return res.status(400).json({ success: false, message: "Order cannot be created without advance payment" });
+    }
+
     // Check if customer exists
     const customerExists = await Customer.findById(req.body.customer);
     if (!customerExists) {
@@ -271,9 +284,7 @@ export const createOrder = async (req, res) => {
     }
 
     // Generate bill number if not provided
-    const timestamp = Date.now();
-    const random = Math.floor(Math.random() * 1000);
-    const billNumber = req.body.billNumber || `ORD-${timestamp.toString().slice(-8)}-${random}`;
+    const billNumber = req.body.billNumber || await nextBillNumber();
 
     // Calculate payment status
     const advancePayment = Number(req.body.advancePayment || 0);
@@ -297,8 +308,10 @@ export const createOrder = async (req, res) => {
       advancePayment: advancePayment,
       remainingBalance: finalTotal - advancePayment,
       paymentStatus: paymentStatus, // Set payment status explicitly
-      status: req.body.status || 'pending',
+      status: 'pending', // New Order until material arrives
       notes: req.body.notes || '',
+      image: req.body.image || '',
+      hasImage: Boolean(req.body.image),
       date: req.body.date || new Date(),
       dueDate: req.body.dueDate || null,
       quotationId: req.body.quotationId || null
@@ -410,7 +423,7 @@ export const getAllOrders = async (req, res) => {
 // ✅ Get Order By ID
 export const getOrderById = async (req, res) => {
   try {
-    const order = await Order.findById(req.params.id)
+    const order = await Order.findById(req.params.id).select('+image')
       .populate("customer", "name phone address");
 
     if (!order) {
@@ -497,7 +510,11 @@ export const updateOrder = async (req, res) => {
       }
     }
 
-    const updatedOrder = await Order.findByIdAndUpdate(
+    // status is automatic, never taken from the client
+    delete req.body.status;
+    delete req.body.materialReceivedAt;
+
+    let updatedOrder = await Order.findByIdAndUpdate(
       req.params.id,
       req.body,
       { new: true, runValidators: true }
@@ -508,6 +525,12 @@ export const updateOrder = async (req, res) => {
         success: false, 
         message: "Order not found" 
       });
+    }
+
+    // only money changes can move the status
+    if (['finalTotal', 'advancePayment', 'payments'].some((k) => req.body[k] !== undefined)) {
+      await syncOrderStatus(req.params.id);
+      updatedOrder = await Order.findById(req.params.id).populate("customer", "name phone address");
     }
 
     console.log("✅ Order updated successfully");
@@ -569,50 +592,16 @@ export const deleteOrder = async (req, res) => {
   }
 };
 
-// ✅ Update Order Status
-export const updateOrderStatus = async (req, res) => {
+// ✅ Material received for an order (bought material is picked up from its expense entry)
+export const markMaterialReceived = async (req, res) => {
   try {
-    const { status } = req.body;
-    
-    if (!status) {
-      return res.status(400).json({ 
-        success: false, 
-        message: "Status is required" 
-      });
-    }
-
-    const validStatuses = ['pending', 'in-progress', 'completed'];
-    if (!validStatuses.includes(status)) {
-      return res.status(400).json({ 
-        success: false, 
-        message: "Invalid status value" 
-      });
-    }
-
-    const updatedOrder = await Order.findByIdAndUpdate(
-      req.params.id,
-      { status },
-      { new: true, runValidators: true }
-    ).populate("customer", "name phone address");
-
-    if (!updatedOrder) {
-      return res.status(404).json({ 
-        success: false, 
-        message: "Order not found" 
-      });
-    }
-
-    res.status(200).json({
-      success: true,
-      data: updatedOrder,
-    });
-
+    const order = await Order.findByIdAndUpdate(req.params.id, { materialReceivedAt: new Date() });
+    if (!order) return res.status(404).json({ success: false, message: "Order not found" });
+    await syncOrderStatus(order._id);
+    const data = await Order.findById(order._id).populate("customer", "name phone address");
+    res.status(200).json({ success: true, data });
   } catch (error) {
-    console.error("❌ Error updating order status:", error);
-    res.status(500).json({ 
-      success: false, 
-      message: error.message 
-    });
+    res.status(500).json({ success: false, message: error.message });
   }
 };
 
@@ -646,6 +635,7 @@ export const addPayment = async (req, res) => {
     // Update advance payment
     const newAdvancePayment = (order.advancePayment || 0) + paymentAmount;
     order.advancePayment = newAdvancePayment;
+    order.advanceLog.push({ amount: paymentAmount, date: new Date() }); // when it came in, for reports
     order.remainingBalance = order.finalTotal - newAdvancePayment;
 
     // CRITICAL: Update payment status based on new advance payment
@@ -658,9 +648,9 @@ export const addPayment = async (req, res) => {
       console.log("⚠️ PARTIAL PAYMENT! Status updated to: PARTIAL");
       console.log(`   Paid so far: ${newAdvancePayment}, Remaining: ${order.remainingBalance}`);
     }
-    // Note: Status remains 'pending' if advance is still 0
 
     await order.save();
+    await syncOrderStatus(order._id);
     console.log("✅ Payment added and order saved");
 
     const updatedOrder = await Order.findById(order._id)
@@ -764,5 +754,34 @@ export const getOrdersByPaymentStatus = async (req, res) => {
       success: false,
       message: error.message
     });
+  }
+};
+
+// Give an order to a worker (empty laborId removes the worker)
+export const assignLabor = async (req, res) => {
+  try {
+    const laborId = req.body.laborId || null;
+    const order = await Order.findByIdAndUpdate(
+      req.params.id,
+      { assignedLabor: laborId, assignedAt: laborId ? new Date() : null },
+      { new: true, runValidators: true }
+    ).select("assignedLabor assignedAt");
+    if (!order) return res.status(404).json({ success: false, message: "Order not found" });
+    res.status(200).json({ success: true, data: order });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// All orders given to one worker, newest first
+export const getOrdersByLabor = async (req, res) => {
+  try {
+    const orders = await Order.find({ assignedLabor: req.params.laborId })
+      .select("billNumber status assignedAt dueDate customer")
+      .populate("customer", "name")
+      .sort({ assignedAt: -1 });
+    res.status(200).json({ success: true, data: orders });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
   }
 };

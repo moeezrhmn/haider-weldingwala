@@ -66,7 +66,7 @@ const quotationSchema = new mongoose.Schema({
   // Customer Information
   customer: {
     type: mongoose.Schema.Types.ObjectId,
-    ref: "QuotationCustomer",
+    ref: "quotationcustomer",
     required: true
   },
   customerName: {

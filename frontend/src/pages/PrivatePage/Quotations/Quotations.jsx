@@ -246,7 +246,7 @@ const AllQuotations = () => {
           </div>
           <button 
             className="all-quotations-btn-primary"
-            onClick={() => navigate('/QuotationCustomer')}
+            onClick={() => navigate('/quotationcustomer')}
           >
             <FiPlus /> New Quotation
           </button>
@@ -305,7 +305,7 @@ const AllQuotations = () => {
               {quotations.filter(q => q.status !== 'converted').length === 0 && (
                 <button 
                   className="all-quotations-btn-primary"
-                  onClick={() => navigate('/QuotationCustomer')}
+                  onClick={() => navigate('/quotationcustomer')}
                 >
                   <FiPlus /> Create Quotation
                 </button>

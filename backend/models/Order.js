@@ -27,11 +27,21 @@ const orderSchema = new mongoose.Schema({
   remainingBalance: { type: Number, default: 0, min: 0 },
   paymentStatus: { type: String, enum: ['pending','partial','paid'], default: 'pending' },
   payments: [paymentSchema],
+  // Dated history of amounts added to advancePayment (already included in it, never added again)
+  advanceLog: [{ amount: Number, date: Date, _id: false }],
   billNumber: { type: String, required: true, unique: true },
   date: { type: Date, default: Date.now },
   dueDate: { type: Date, default: null },
   status: { type: String, enum: ['pending','in-progress','completed'], default: 'pending' },
+  // set when material arrives without a purchase entry (stock or supplied by the customer)
+  materialReceivedAt: { type: Date, default: null },
+  // worker this order was given to
+  assignedLabor: { type: mongoose.Schema.Types.ObjectId, ref: "Labor", default: null },
+  assignedAt: { type: Date, default: null },
   notes: { type: String, default: '' },
+  // work order picture: left out of lists (large), read only for a single order
+  image: { type: String, default: '', select: false },
+  hasImage: { type: Boolean, default: false },
   quotationId: { type: mongoose.Schema.Types.ObjectId, ref: "Quotation", required: false }
 }, { timestamps: true });
 

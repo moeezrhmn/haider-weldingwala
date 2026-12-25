@@ -1,13 +1,22 @@
 // src/Route/AdminPrivateRoute.jsx
 import React from "react";
 import { Navigate } from "react-router-dom";
+import { can } from "../components/Sidebar/menu";
 
-const AdminPrivateRoute = ({ children }) => {
+const AdminPrivateRoute = ({ children, permission }) => {
   const adminToken = localStorage.getItem("adminToken");
   
   console.log('🔐 AdminPrivateRoute Check:', {
     adminToken: adminToken ? '✅' : '❌'
   });
+
+  // a role user may open the page when that sidebar option is ticked for them
+  if (!adminToken && localStorage.getItem("roleToken")) {
+    const roleUser = JSON.parse(localStorage.getItem("roleUser") || "{}");
+    return permission && can(roleUser.permissionsArray, permission)
+      ? children
+      : <Navigate to="/unauthorized" replace />;
+  }
 
   if (!adminToken) {
     console.log('❌ No admin token - redirecting to admin login');

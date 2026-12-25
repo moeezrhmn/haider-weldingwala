@@ -8,6 +8,7 @@ import { ThemeProvider } from "./ThemeContext/ThemeContext";
 
 // ===== ROUTE GUARDS =====
 import AdminPrivateRoute from "./Route/AdminPrivateRoute";
+import { can } from "./components/Sidebar/menu";
 import RolePrivateRoute from "./Route/RolePrivateRoute";
 
 // ===== PUBLIC PAGES =====
@@ -17,35 +18,28 @@ import RoleLogin from "./pages/Role/RoleLogin/RoleLogin";
 import NotFound from "./pages/adminPublic/NotFound/NotFound";
 import Unauthorized from "./pages/Unauthorized/Unauthorized";
 import NoPermission from "./pages/Role/NoPermission/NoPermission";
-
 // ===== ADMIN PAGES =====
 import Dashboard from "./pages/PrivatePage/Dashboard/Dashboard";
-import AddCustomer from "./pages/PrivatePage/AddCustomer/AddCustomer";
 import Profile from "./pages/PrivatePage/Profile/Profile";
 import AllCustomer from "./pages/PrivatePage/AllCustomer/AllCustomer";
 import CustomerDetail from "./pages/PrivatePage/CustomerDetail/CustomerDetail";
 import ThemeSettings from "./ThemeContext/ThemeSettings";
 import AllOrders from "./pages/PrivatePage/AllOrders/AllOrders";
 import AdminExpenses from "./pages/PrivatePage/AdminExpenses/AdminExpenses";
-import AdminPayment from "./pages/PrivatePage/AdminPayment/AdminPayment";
 import CustomerOrders from "./pages/PrivatePage/CustomerOrders/CustomerOrders";
 import AddLabor from "./pages/PrivatePage/AddLabor/AddLabor";
 import AllLabor from "./pages/PrivatePage/AllLabor/AllLabor";
 import AttendancePage from "./pages/PrivatePage/Attendance/AttendancePage";
+import BiometricPage from "./pages/PrivatePage/Biometric/BiometricPage";
 import WorkerDetailsPage from "./pages/PrivatePage/WorkerDetailsPage/WorkerDetailsPage";
 import AccountSettings from "./pages/PrivatePage/AccountSettings/AccountSettings";
 import EditLabor from "./pages/PrivatePage/EditLabor/EditLabor";
 import Roles from "./pages/PrivatePage/Roles/Roles";
-import QuotationCustomer from "./pages/PrivatePage/QuotationCustomer/AddQuotationCustomer";
 import AdminMaterial from "./pages/PrivatePage/AdminMaterial/AdminMaterial";
-import Quotations from "./pages/PrivatePage/Quotations/Quotations";
-import PrintQuotation from "./pages/PrivatePage/Quotations/PrintQuotation";
+import WorkerTasks from "./pages/PrivatePage/WorkerTasks/WorkerTasks";
 import CreateNewOrder from "./pages/PrivatePage/CreateNewOrder/CreateNewOrder";
-import CreateQuotationOrder from "./pages/PrivatePage/CreateQuotationOrder/CreateQuotationOrder";
-
 // ===== ROLE PAGES =====
 import Roledashboard from "./pages/Role/Roledashboard/Roledashboard";
-import RoleAddCustomer from "./pages/Role/Addcustomer/Addcustomer";
 
 // ===== API =====
 import API from "./api/axios";
@@ -53,6 +47,12 @@ import API from "./api/axios";
 // ===== STYLES =====
 import "./App.css";
 import Welcome from "./pages/Role/Welcome/Welcome";
+import PrintInvoice from "./pages/PrivatePage/CustomerOrders/PrintInvoice";
+import PrintProductionForm from "./pages/PrivatePage/CustomerOrders/PrintProductionForm";
+import ReportsPage from "./pages/PrivatePage/Reports/ReportsPage";
+import CreditPage from "./pages/PrivatePage/Credit/CreditPage";
+import CreditDetailPage from "./pages/PrivatePage/Credit/CreditDetailPage";
+import SalaryCalculationPage from "./pages/PrivatePage/SalaryCalculation/SalaryCalculationPage";
 
 // ==================== DYNAMIC ROUTE GUARD COMPONENT ====================
 const DynamicRouteGuard = ({ children, requiredPermission, allowedRoles = [] }) => {
@@ -77,7 +77,7 @@ const DynamicRouteGuard = ({ children, requiredPermission, allowedRoles = [] }) 
   // ✅ Role user check
   if (roleToken) {
     // Check permission
-    if (requiredPermission && !userPermissions.includes(requiredPermission)) {
+    if (requiredPermission && !can(userPermissions, requiredPermission)) {
       console.log(`❌ No permission for ${requiredPermission}`);
       return <Navigate to="/unauthorized" replace />;
     }
@@ -149,7 +149,7 @@ function App() {
             <Routes>
               {/* ==================== PUBLIC ROUTES ==================== */}
               <Route 
-                path="/Admin-Signup-Page" 
+                path="/admin-signup-page" 
                 element={
                   adminExists ? <Navigate to="/" replace /> : <AdminSignup />
                 } 
@@ -166,18 +166,60 @@ function App() {
               <Route
                 path="/Admin-Dashboard-overall"
                 element={
-                  <AdminPrivateRoute>
+                  <AdminPrivateRoute permission="admin-dashboard">
                     <Dashboard />
+                  </AdminPrivateRoute>
+                }
+              />
+                <Route
+                path="/print-invoice/:id"
+                element={
+                  <AdminPrivateRoute permission="print-order">
+                    <PrintInvoice />
+                  </AdminPrivateRoute>
+                }
+              />
+              <Route
+                path="/Reports"
+                element={
+                  <AdminPrivateRoute>
+                    <ReportsPage />
+                  </AdminPrivateRoute>
+                }
+              />
+              <Route
+                path="/credit"
+                element={
+                  <AdminPrivateRoute permission="credits">
+                    <CreditPage />
+                  </AdminPrivateRoute>
+                }
+              />
+              <Route
+                path="/credit/:id"
+                element={
+                  <AdminPrivateRoute permission="credits">
+                    <CreditDetailPage />
+                  </AdminPrivateRoute>
+                }
+              />
+
+
+               <Route
+                path="print-production-form/:id"
+                element={
+                  <AdminPrivateRoute permission="print-order">
+                    <PrintProductionForm />
                   </AdminPrivateRoute>
                 }
               />
 
               {/* Quotation Routes */}
               <Route
-                path="/QuotationCustomer"
+                path="/quotationcustomer"
                 element={
                   <AdminPrivateRoute>
-                    <QuotationCustomer />
+                    <Navigate to="/Admin-Dashboard-overall" replace />
                   </AdminPrivateRoute>
                 }
               />
@@ -186,7 +228,7 @@ function App() {
                 path="/all-Quotation"
                 element={
                   <AdminPrivateRoute>
-                    <Quotations />
+                    <Navigate to="/Admin-Dashboard-overall" replace />
                   </AdminPrivateRoute>
                 }
               />
@@ -196,7 +238,7 @@ function App() {
                 path="/quotations/print/:id"
                 element={
                   <AdminPrivateRoute>
-                    <PrintQuotation />
+                    <Navigate to="/Admin-Dashboard-overall" replace />
                   </AdminPrivateRoute>
                 }
               />
@@ -206,7 +248,7 @@ function App() {
                 path="/quotations/:id"
                 element={
                   <AdminPrivateRoute>
-                    <Quotations />
+                    <Navigate to="/Admin-Dashboard-overall" replace />
                   </AdminPrivateRoute>
                 }
               />
@@ -215,16 +257,24 @@ function App() {
                 path="/quotations/edit/:id"
                 element={
                   <AdminPrivateRoute>
-                    <Quotations />
+                    <Navigate to="/Admin-Dashboard-overall" replace />
                   </AdminPrivateRoute>
                 }
               />
 
               {/* Material Routes */}
               <Route
-                path="/Admin-Material"
+                path="/add-labor"
                 element={
-                  <AdminPrivateRoute>
+                  <AdminPrivateRoute permission="add-labor">
+                    <AddLabor />
+                  </AdminPrivateRoute>
+                }
+              />
+              <Route
+                path="/admin-material"
+                element={
+                  <AdminPrivateRoute permission="admin-material">
                     <AdminMaterial />
                   </AdminPrivateRoute>
                 }
@@ -245,7 +295,7 @@ function App() {
                 path="/Admin-Add-customer"
                 element={
                   <AdminPrivateRoute>
-                    <AddCustomer />
+                    <CreateNewOrder />
                   </AdminPrivateRoute>
                 }
               />
@@ -254,7 +304,7 @@ function App() {
                 path="/add-customer"
                 element={
                   <AdminPrivateRoute>
-                    <AddCustomer />
+                    <CreateNewOrder />
                   </AdminPrivateRoute>
                 }
               />
@@ -270,9 +320,18 @@ function App() {
 
               {/* Order Routes - Admin */}
               <Route
+                path="/Worker-Tasks"
+                element={
+                  <AdminPrivateRoute permission="worker-tasks">
+                    <WorkerTasks />
+                  </AdminPrivateRoute>
+                }
+              />
+
+              <Route
                 path="/All-Orders"
                 element={
-                  <AdminPrivateRoute>
+                  <AdminPrivateRoute permission="all-orders">
                     <AllOrders />
                   </AdminPrivateRoute>
                 }
@@ -280,9 +339,9 @@ function App() {
 
               {/* Labor Routes - Admin */}
               <Route
-                path="/Add-Labor"
+                path="/admin-material"
                 element={
-                  <AdminPrivateRoute>
+                  <AdminPrivateRoute permission="admin-material">
                     <AddLabor />
                   </AdminPrivateRoute>
                 }
@@ -291,18 +350,38 @@ function App() {
               <Route
                 path="/All-Labor"
                 element={
-                  <AdminPrivateRoute>
+                  <AdminPrivateRoute permission="all-labor">
                     <AllLabor />
+                  </AdminPrivateRoute>
+                }
+              />
+
+              {/* Salary Calculation - Admin */}
+              <Route
+                path="/Salary-Calculation"
+                element={
+                  <AdminPrivateRoute permission="salary-calculation">
+                    <SalaryCalculationPage />
                   </AdminPrivateRoute>
                 }
               />
 
               {/* Attendance Routes - Admin */}
               <Route
-                path="/Attendance-Page"
+                path="/attendance-page"
                 element={
-                  <AdminPrivateRoute>
+                  <AdminPrivateRoute permission="attendance">
                     <AttendancePage />
+                  </AdminPrivateRoute>
+                }
+              />
+
+              {/* Biometric Attendance - Admin */}
+              <Route
+                path="/Biometric-Attendance"
+                element={
+                  <AdminPrivateRoute permission="biometric-attendance">
+                    <BiometricPage />
                   </AdminPrivateRoute>
                 }
               />
@@ -349,7 +428,7 @@ function App() {
                 path="/Admin-Payment"
                 element={
                   <AdminPrivateRoute>
-                    <AdminPayment />
+                    <Navigate to="/Admin-Dashboard-overall" replace />
                   </AdminPrivateRoute>
                 }
               />
@@ -358,7 +437,7 @@ function App() {
                 path="/payments"
                 element={
                   <AdminPrivateRoute>
-                    <AdminPayment />
+                    <Navigate to="/Admin-Dashboard-overall" replace />
                   </AdminPrivateRoute>
                 }
               />
@@ -366,7 +445,7 @@ function App() {
               <Route
                 path="/admin-expenses"
                 element={
-                  <AdminPrivateRoute>
+                  <AdminPrivateRoute permission="admin-expenses">
                     <AdminExpenses />
                   </AdminPrivateRoute>
                 }
@@ -375,7 +454,7 @@ function App() {
               <Route
                 path="/expenses"
                 element={
-                  <AdminPrivateRoute>
+                  <AdminPrivateRoute permission="admin-expenses">
                     <AdminExpenses />
                   </AdminPrivateRoute>
                 }
@@ -385,7 +464,7 @@ function App() {
               <Route
                 path="/Theme-Settings"
                 element={
-                  <AdminPrivateRoute>
+                  <AdminPrivateRoute permission="theme-settings">
                     <ThemeSettings />
                   </AdminPrivateRoute>
                 }
@@ -394,7 +473,7 @@ function App() {
               <Route
                 path="/theme"
                 element={
-                  <AdminPrivateRoute>
+                  <AdminPrivateRoute permission="theme-settings">
                     <ThemeSettings />
                   </AdminPrivateRoute>
                 }
@@ -424,7 +503,7 @@ function App() {
               <Route
                 path="/customer-orders/:id"
                 element={
-                  <DynamicRouteGuard requiredPermission="customer-orders" allowedRoles={['admin', 'manager', 'supervisor']}>
+                  <DynamicRouteGuard requiredPermission="customer-orders">
                     <CustomerOrders />
                   </DynamicRouteGuard>
                 }
@@ -434,7 +513,7 @@ function App() {
                 path="/edit-customer/:id"
                 element={
                   <DynamicRouteGuard requiredPermission="edit-customer" allowedRoles={['admin', 'manager']}>
-                    <AddCustomer />
+                    <CreateNewOrder />
                   </DynamicRouteGuard>
                 }
               />
@@ -444,7 +523,16 @@ function App() {
                 path="/quotation-to-order"
                 element={
                   <DynamicRouteGuard requiredPermission="quotation-customer" allowedRoles={['admin', 'manager', 'supervisor']}>
-                    <CreateQuotationOrder />
+                    <Navigate to="/Admin-Dashboard-overall" replace />
+                  </DynamicRouteGuard>
+                }
+              />
+
+              <Route
+                path="/Create-New-Order"
+                element={
+                  <DynamicRouteGuard requiredPermission="create-new-order">
+                    <CreateNewOrder />
                   </DynamicRouteGuard>
                 }
               />
@@ -452,7 +540,7 @@ function App() {
               <Route
                 path="/Create-New-Order/:customerId"
                 element={
-                  <DynamicRouteGuard requiredPermission="create-new-order" allowedRoles={['admin', 'manager', 'supervisor']}>
+                  <DynamicRouteGuard requiredPermission="create-new-order">
                     <CreateNewOrder />
                   </DynamicRouteGuard>
                 }
@@ -462,7 +550,7 @@ function App() {
               <Route
                 path="/edit-labor/:id"
                 element={
-                  <DynamicRouteGuard requiredPermission="edit-labor" allowedRoles={['admin', 'manager']}>
+                  <DynamicRouteGuard requiredPermission="edit-labor">
                     <EditLabor />
                   </DynamicRouteGuard>
                 }
@@ -471,7 +559,7 @@ function App() {
               <Route
                 path="/Worker-Details-Page/:id"
                 element={
-                  <DynamicRouteGuard requiredPermission="worker-details" allowedRoles={['admin', 'manager', 'supervisor']}>
+                  <DynamicRouteGuard requiredPermission="worker-details">
                     <WorkerDetailsPage />
                   </DynamicRouteGuard>
                 }
@@ -494,7 +582,7 @@ function App() {
                 path="/Role-Add-Customer"
                 element={
                   <RolePrivateRoute allowedRoles={['admin', 'manager', 'data_entry']}>
-                    <RoleAddCustomer />
+                    <CreateNewOrder />
                   </RolePrivateRoute>
                 }
               />
@@ -503,7 +591,7 @@ function App() {
                 path="/Role-Add-Customer/:id"
                 element={
                   <RolePrivateRoute allowedRoles={['admin', 'manager', 'data_entry']}>
-                    <RoleAddCustomer />
+                    <CreateNewOrder />
                   </RolePrivateRoute>
                 }
               />
@@ -538,7 +626,7 @@ function App() {
               />
 
               <Route
-                path="/role-add-labor"
+                path="/role-admin-material"
                 element={
                   <RolePrivateRoute allowedRoles={['admin', 'manager']}>
                     <AddLabor />
@@ -561,7 +649,7 @@ function App() {
                 path="/role-quotations"
                 element={
                   <RolePrivateRoute allowedRoles={['admin', 'manager', 'supervisor']}>
-                    <Quotations />
+                    <Navigate to="/Role-dashboard" replace />
                   </RolePrivateRoute>
                 }
               />
@@ -571,7 +659,7 @@ function App() {
                 path="/role-quotations/print/:id"
                 element={
                   <RolePrivateRoute allowedRoles={['admin', 'manager', 'supervisor']}>
-                    <PrintQuotation />
+                    <Navigate to="/Role-dashboard" replace />
                   </RolePrivateRoute>
                 }
               />

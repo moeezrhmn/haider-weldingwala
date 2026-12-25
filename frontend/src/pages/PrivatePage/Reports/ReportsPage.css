@@ -1,0 +1,69 @@
+.rpt-layout { display: flex; min-height: 100vh; background: var(--bg-color, #f5f6f8); }
+.rpt-main { flex: 1; min-width: 0; margin-left: 250px; padding: 24px; color: var(--text-primary, #1f2937); }
+.rpt-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
+.rpt-head h1 { margin: 0; font-size: 1.8rem; }
+.rpt-head p { margin: 2px 0 0; color: var(--text-muted); }
+.rpt-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.rpt-filters input, .rpt-filters select, .rpt-btn { padding: 10px 14px; border: 1px solid var(--border-color, #d1d5db); border-radius: 10px; background: var(--off-white, #fff); color: inherit; }
+.rpt-btn { cursor: pointer; font-weight: 600; }
+.rpt-error { color: #ef4444; }
+
+.rpt-grid { display: grid; gap: 14px; margin-bottom: 14px; }
+.rpt-grid > * { min-width: 0; margin: 0; }
+.rpt-grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.rpt-grid.three { grid-template-columns: 1.5fr 1fr 1fr; }
+.rpt-section { background: var(--off-white, #fff); border: 1px solid var(--border-color, #e5e7eb); border-radius: 16px; padding: 16px; margin-bottom: 14px; box-shadow: 0 4px 14px rgba(15,23,42,0.06); }
+.rpt-section h3 { margin: 0 0 12px; font-size: 1.05rem; }
+.rpt-section h3 small { font-weight: 500; color: var(--text-muted); }
+
+.rpt-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+.rpt-tiles > div { border: 1px solid var(--border-color, #e5e7eb); border-radius: 12px; padding: 10px 12px; }
+.rpt-tiles > div.soft { background: rgba(34,197,94,0.1); border-color: transparent; }
+.rpt-tiles span { display: block; font-size: 0.85rem; color: var(--text-muted); }
+.rpt-tiles strong { font-size: 1.2rem; white-space: nowrap; }
+.rpt-main .blue { color: #2563eb; }
+.rpt-main .red { color: #dc2626; }
+.rpt-main .green { color: #16a34a; }
+.rpt-cash { margin: 0 0 14px; color: var(--text-muted); font-size: 0.9rem; }
+.rpt-cash b { color: var(--text-primary); }
+
+.rpt-scroll { overflow-x: auto; }
+.rpt-section table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.rpt-section th, .rpt-section td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border-color, #e5e7eb); }
+.rpt-section th { font-size: 0.75rem; text-transform: uppercase; color: var(--text-muted); }
+.rpt-status { padding: 3px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; white-space: nowrap; background: rgba(245,158,11,0.16); color: #d97706; }
+.rpt-status.in-progress { background: rgba(59,130,246,0.16); color: #3b82f6; }
+.rpt-status.completed { background: rgba(34,197,94,0.16); color: #16a34a; }
+
+.rpt-donut { position: relative; }
+.rpt-donut-mid { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
+.rpt-donut-mid span { font-size: 0.8rem; color: var(--text-muted); }
+.rpt-legend { list-style: none; margin: 8px 0 0; padding: 0; }
+.rpt-legend li { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+.rpt-legend i { width: 12px; height: 12px; border-radius: 3px; }
+.rpt-legend b { margin-left: auto; }
+.rpt-legend small { color: var(--text-muted); }
+
+.rpt-target { margin-bottom: 16px; }
+.rpt-target label { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 700; margin-bottom: 6px; }
+.rpt-target input { width: 130px; padding: 6px 8px; text-align: right; border: 1px solid var(--border-color, #d1d5db); border-radius: 8px; background: transparent; color: inherit; }
+.rpt-target > div { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; }
+.rpt-bar { height: 9px; border-radius: 6px; background: var(--border-color, #e5e7eb); overflow: hidden; margin-top: 6px; }
+.rpt-target .rpt-bar { display: block; padding: 0; }
+.rpt-bar i { display: block; height: 100%; background: #16a34a; }
+.rpt-detail-title { font-size: 1.15rem; margin: 24px 0 12px; }
+
+@media (max-width: 1200px) {
+  .rpt-grid.two, .rpt-grid.three { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media print {
+  .rpt-layout > :not(.rpt-main), .rpt-filters { display: none !important; }
+  .rpt-layout { display: block; background: #fff; }
+  .rpt-main { margin: 0 !important; padding: 0; color: #000; }
+  .rpt-section { break-inside: avoid; box-shadow: none; }
+}
+
+@media (max-width: 768px) {
+  .rpt-main { margin-left: 0; padding: 70px 14px 14px; }
+}
