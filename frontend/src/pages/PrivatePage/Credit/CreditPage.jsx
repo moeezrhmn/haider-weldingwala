@@ -417,7 +417,8 @@ const AddPaymentModal = ({ credit, onClose, onSuccess }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (Number(form.amount) > remaining) {
-      if (!window.confirm(`Amount exceeds remaining balance (Rs ${remaining}). Continue?`)) return;
+      alert(`Payment cannot be more than the remaining balance (Rs ${remaining})`);
+      return;
     }
     setSaving(true);
     try {

@@ -1,5 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import { useState, useEffect } from "react";
+import { useState, useEffect, lazy, Suspense } from "react";
 
 // ===== CONTEXT PROVIDERS =====
 import { AuthProvider } from "./context/AuthContext";
@@ -12,47 +12,49 @@ import { can } from "./components/Sidebar/menu";
 import RolePrivateRoute from "./Route/RolePrivateRoute";
 
 // ===== PUBLIC PAGES =====
-import AdminSignup from "./pages/adminPublic/signup/AdminSignup";
 import AdminLogin from "./pages/adminPublic/Login/AdminLogin";
-import RoleLogin from "./pages/Role/RoleLogin/RoleLogin";
-import NotFound from "./pages/adminPublic/NotFound/NotFound";
-import Unauthorized from "./pages/Unauthorized/Unauthorized";
-import NoPermission from "./pages/Role/NoPermission/NoPermission";
 // ===== ADMIN PAGES =====
-import Dashboard from "./pages/PrivatePage/Dashboard/Dashboard";
-import Profile from "./pages/PrivatePage/Profile/Profile";
-import AllCustomer from "./pages/PrivatePage/AllCustomer/AllCustomer";
-import CustomerDetail from "./pages/PrivatePage/CustomerDetail/CustomerDetail";
-import ThemeSettings from "./ThemeContext/ThemeSettings";
-import AllOrders from "./pages/PrivatePage/AllOrders/AllOrders";
-import AdminExpenses from "./pages/PrivatePage/AdminExpenses/AdminExpenses";
-import CustomerOrders from "./pages/PrivatePage/CustomerOrders/CustomerOrders";
-import AddLabor from "./pages/PrivatePage/AddLabor/AddLabor";
-import AllLabor from "./pages/PrivatePage/AllLabor/AllLabor";
-import AttendancePage from "./pages/PrivatePage/Attendance/AttendancePage";
-import BiometricPage from "./pages/PrivatePage/Biometric/BiometricPage";
-import WorkerDetailsPage from "./pages/PrivatePage/WorkerDetailsPage/WorkerDetailsPage";
-import AccountSettings from "./pages/PrivatePage/AccountSettings/AccountSettings";
-import EditLabor from "./pages/PrivatePage/EditLabor/EditLabor";
-import Roles from "./pages/PrivatePage/Roles/Roles";
-import AdminMaterial from "./pages/PrivatePage/AdminMaterial/AdminMaterial";
-import WorkerTasks from "./pages/PrivatePage/WorkerTasks/WorkerTasks";
-import CreateNewOrder from "./pages/PrivatePage/CreateNewOrder/CreateNewOrder";
 // ===== ROLE PAGES =====
-import Roledashboard from "./pages/Role/Roledashboard/Roledashboard";
 
 // ===== API =====
 import API from "./api/axios";
 
 // ===== STYLES =====
 import "./App.css";
-import Welcome from "./pages/Role/Welcome/Welcome";
-import PrintInvoice from "./pages/PrivatePage/CustomerOrders/PrintInvoice";
-import PrintProductionForm from "./pages/PrivatePage/CustomerOrders/PrintProductionForm";
-import ReportsPage from "./pages/PrivatePage/Reports/ReportsPage";
-import CreditPage from "./pages/PrivatePage/Credit/CreditPage";
-import CreditDetailPage from "./pages/PrivatePage/Credit/CreditDetailPage";
-import SalaryCalculationPage from "./pages/PrivatePage/SalaryCalculation/SalaryCalculationPage";
+
+// Pages are split into separate files so the first load stays small
+const AdminSignup = lazy(() => import("./pages/adminPublic/signup/AdminSignup"));
+const RoleLogin = lazy(() => import("./pages/Role/RoleLogin/RoleLogin"));
+const NotFound = lazy(() => import("./pages/adminPublic/NotFound/NotFound"));
+const Unauthorized = lazy(() => import("./pages/Unauthorized/Unauthorized"));
+const NoPermission = lazy(() => import("./pages/Role/NoPermission/NoPermission"));
+const Dashboard = lazy(() => import("./pages/PrivatePage/Dashboard/Dashboard"));
+const Profile = lazy(() => import("./pages/PrivatePage/Profile/Profile"));
+const AllCustomer = lazy(() => import("./pages/PrivatePage/AllCustomer/AllCustomer"));
+const CustomerDetail = lazy(() => import("./pages/PrivatePage/CustomerDetail/CustomerDetail"));
+const ThemeSettings = lazy(() => import("./ThemeContext/ThemeSettings"));
+const AllOrders = lazy(() => import("./pages/PrivatePage/AllOrders/AllOrders"));
+const AdminExpenses = lazy(() => import("./pages/PrivatePage/AdminExpenses/AdminExpenses"));
+const CustomerOrders = lazy(() => import("./pages/PrivatePage/CustomerOrders/CustomerOrders"));
+const AddLabor = lazy(() => import("./pages/PrivatePage/AddLabor/AddLabor"));
+const AllLabor = lazy(() => import("./pages/PrivatePage/AllLabor/AllLabor"));
+const AttendancePage = lazy(() => import("./pages/PrivatePage/Attendance/AttendancePage"));
+const BiometricPage = lazy(() => import("./pages/PrivatePage/Biometric/BiometricPage"));
+const WorkerDetailsPage = lazy(() => import("./pages/PrivatePage/WorkerDetailsPage/WorkerDetailsPage"));
+const AccountSettings = lazy(() => import("./pages/PrivatePage/AccountSettings/AccountSettings"));
+const EditLabor = lazy(() => import("./pages/PrivatePage/EditLabor/EditLabor"));
+const Roles = lazy(() => import("./pages/PrivatePage/Roles/Roles"));
+const AdminMaterial = lazy(() => import("./pages/PrivatePage/AdminMaterial/AdminMaterial"));
+const WorkerTasks = lazy(() => import("./pages/PrivatePage/WorkerTasks/WorkerTasks"));
+const CreateNewOrder = lazy(() => import("./pages/PrivatePage/CreateNewOrder/CreateNewOrder"));
+const Roledashboard = lazy(() => import("./pages/Role/Roledashboard/Roledashboard"));
+const Welcome = lazy(() => import("./pages/Role/Welcome/Welcome"));
+const PrintInvoice = lazy(() => import("./pages/PrivatePage/CustomerOrders/PrintInvoice"));
+const PrintProductionForm = lazy(() => import("./pages/PrivatePage/CustomerOrders/PrintProductionForm"));
+const ReportsPage = lazy(() => import("./pages/PrivatePage/Reports/ReportsPage"));
+const CreditPage = lazy(() => import("./pages/PrivatePage/Credit/CreditPage"));
+const CreditDetailPage = lazy(() => import("./pages/PrivatePage/Credit/CreditDetailPage"));
+const SalaryCalculationPage = lazy(() => import("./pages/PrivatePage/SalaryCalculation/SalaryCalculationPage"));
 
 // ==================== DYNAMIC ROUTE GUARD COMPONENT ====================
 const DynamicRouteGuard = ({ children, requiredPermission, allowedRoles = [] }) => {
@@ -108,8 +110,8 @@ const LoadingSpinner = () => (
 
 // ==================== APP COMPONENT ====================
 function App() {
-  const [adminExists, setAdminExists] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [adminExists, setAdminExists] = useState(() => (localStorage.getItem("adminExists") ? true : null));
+  const [loading, setLoading] = useState(() => !localStorage.getItem("adminExists"));
 
   useEffect(() => {
     checkAdminExists();
@@ -117,9 +119,10 @@ function App() {
 
   const checkAdminExists = async () => {
     try {
-      setLoading(true);
       const response = await API.get("/admin/check-exists");
       setAdminExists(response.data.exists);
+      if (response.data.exists) localStorage.setItem("adminExists", "1");
+      else localStorage.removeItem("adminExists");
     } catch (err) {
       console.error("Error checking admin:", err);
       try {
@@ -146,6 +149,7 @@ function App() {
       <AuthProvider>
         <PermissionProvider>
           <ThemeProvider>
+            <Suspense fallback={<div style={{ padding: 40, textAlign: "center" }}>Loading…</div>}>
             <Routes>
               {/* ==================== PUBLIC ROUTES ==================== */}
               <Route 
@@ -667,6 +671,7 @@ function App() {
               {/* ==================== CATCH ALL ROUTE ==================== */}
               <Route path="*" element={<Navigate to="/404" replace />} />
             </Routes>
+            </Suspense>
           </ThemeProvider>
         </PermissionProvider>
       </AuthProvider>

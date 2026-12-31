@@ -327,7 +327,7 @@ export const deleteExpense = async (req, res) => {
     }
 
     // Check if user is admin
-    if (!req.user.isAdmin) {
+    if (req.userType !== "admin") {
       return res.status(403).json({
         success: false,
         message: 'Not authorized to delete expenses'
@@ -548,7 +548,7 @@ export const bulkDeleteExpenses = async (req, res) => {
     }
 
     // Check if user is admin
-    if (!req.user.isAdmin) {
+    if (req.userType !== "admin") {
       return res.status(403).json({
         success: false,
         message: 'Not authorized to delete expenses'

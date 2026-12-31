@@ -24,7 +24,7 @@ export const createPayment = async (req, res) => {
     };
 
     order.payments.push(newPayment);
-    order.updatePaymentStatus();
+    const summary = order.updatePaymentStatus();
     await order.save();
     await syncOrderStatus(order._id);
 
