@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   FiPrinter, FiArrowLeft, FiAlertCircle, FiClock,
-  FiCalendar, FiCheckSquare
+  FiCalendar, FiCheckSquare, FiFileText
 } from 'react-icons/fi';
 import { getOrderById, updateOrder, assignOrderLabor } from '../../../api/orderApi';
 import laborService from '../../../api/laborService';

@@ -1,4 +1,5 @@
 // backend/controllers/orderController.js
+import Expense from "../models/expenseModel.js";
 import Order from "../models/Order.js";
 import { syncOrderStatus } from "../utils/orderStatus.js";
 import Customer from "../models/Customer.js";
@@ -174,7 +175,7 @@ export const createOrderFromQuotation = async (req, res) => {
       billNumber: billNumber,
       date: new Date(),
       dueDate: dueDate || null,
-      status: 'pending', // New Order
+      status: paymentStatus === 'paid' ? 'completed' : 'pending',
       notes: notes || `Order created from quotation: ${quotation.quotationNumber || quotation._id}`,
       quotationId: quotation._id
     });
@@ -308,7 +309,7 @@ export const createOrder = async (req, res) => {
       advancePayment: advancePayment,
       remainingBalance: finalTotal - advancePayment,
       paymentStatus: paymentStatus, // Set payment status explicitly
-      status: 'pending', // New Order until material arrives
+      status: paymentStatus === 'paid' ? 'completed' : 'pending', // New Order until material arrives
       notes: req.body.notes || '',
       image: req.body.image || '',
       hasImage: Boolean(req.body.image),
@@ -577,6 +578,7 @@ export const deleteOrder = async (req, res) => {
       deletedOrder.customer,
       { $pull: { orders: deletedOrder._id } }
     );
+    await Expense.deleteMany({ order: deletedOrder._id }); // its costs must not stay in reports
 
     res.status(200).json({
       success: true,

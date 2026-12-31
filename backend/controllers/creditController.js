@@ -150,6 +150,10 @@ export const addPayment = async (req, res) => {
         .status(404)
         .json({ success: false, message: "Credit not found" });
 
+    if (!(Number(req.body.amount) > 0) || Number(req.body.amount) > credit.remainingAmount) {
+      return res.status(400).json({ success: false, message: `Payment cannot be more than the remaining ${credit.remainingAmount}` });
+    }
+
     credit.payments.push({
       amount: req.body.amount,
       date: req.body.date || new Date(),
