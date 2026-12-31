@@ -4,7 +4,8 @@
 set -euo pipefail
 
 APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-HEALTH_URL="http://127.0.0.1:3011/"
+LOCAL_URL="http://127.0.0.1:3011/"                 # the Node process itself
+PUBLIC_URL="https://api.haiderweldingwala.com/"    # the same, through nginx + SSL
 
 # node, npm and pm2 come from nvm, which a non-interactive SSH session does not load
 export NVM_DIR="$HOME/.nvm"
@@ -19,19 +20,34 @@ cd "$APP_DIR"
 pm2 startOrReload ecosystem.config.cjs --update-env
 pm2 save
 
+# Passes only when the backend itself answers {"status":"OK",...} (not just any reply on the port)
+backend_ok() {
+  curl -fsS -m 5 "$1" 2>/dev/null | grep -q '"status":"OK"'
+}
+
 echo "==> Health check"
+# The backend connects to MongoDB before it opens the port, so give it up to 30 seconds
+up=""
 for i in $(seq 1 15); do
-  if curl -fsS "$HEALTH_URL" >/dev/null; then
-    echo "Backend is up"
+  if backend_ok "$LOCAL_URL"; then
+    up=1
     break
   fi
-  if [ "$i" -eq 15 ]; then
-    echo "Backend did not answer on $HEALTH_URL" >&2
-    pm2 logs weldingwala-backend --lines 30 --nostream || true
-    exit 1
-  fi
+  echo "  waiting for backend to start ($i/15)..."
   sleep 2
 done
+if [ -z "$up" ]; then
+  echo "Backend did not answer on $LOCAL_URL" >&2
+  pm2 logs weldingwala-backend --lines 30 --nostream || true
+  exit 1
+fi
+echo "Backend is up on port 3011"
+
+if ! backend_ok "$PUBLIC_URL"; then
+  echo "Backend runs, but $PUBLIC_URL does not answer. Check nginx: nginx -t && systemctl status nginx" >&2
+  exit 1
+fi
+echo "Backend is reachable at $PUBLIC_URL"
 
 echo "==> Frontend"
 cd "$APP_DIR/frontend"
